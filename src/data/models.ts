@@ -571,8 +571,8 @@ export const MODELS: Model[] = [
     family: 'atc',
     series: 'JX',
     summary:
-      L('B-axis tool spindle with a Y-axis lower turret on the right. A second lower turret on the left is an option.', 'B軸工具主軸と、右側のY軸付き下タレット。左側の2台目の下タレットはオプション。'),
-    remember: L('S = 1 lower turret, W = 2 lower turrets (JX-250S / JX-250W).', 'S＝下タレット1台、W＝下タレット2台（JX-250S／JX-250W）。'),
+      L('B-axis tool spindle with a Y-axis lower turret on the right. A second lower turret on the left, also with Y, is an option.', 'B軸工具主軸と、右側のY軸付き下タレット。左側の2台目の下タレット（こちらもY軸付き）はオプション。'),
+    remember: L('S = 1 lower turret, W = 2 lower turrets, both with Y (JX-250S / JX-250W).', 'S＝下タレット1台、W＝下タレット2台で両方にY軸（JX-250S／JX-250W）。'),
     configs: [
       {
         key: 'S',
@@ -586,9 +586,9 @@ export const MODELS: Model[] = [
         label: L('JX-250W (2 lower turrets)', 'JX-250W（下タレット2台）'),
         alias: 'JX-250W',
         optional: true,
-        units: [toolSpindle(), lower('CH2', XYZ, 'right'), lower('CH3', XZ, 'left', { optionalAxes: ['Y'] })],
+        units: [toolSpindle(), lower('CH2', XYZ, 'right'), lower('CH3', XYZ, 'left')],
         right: opposed(),
-        note: L('Catalog: L-lower turret (op.) with Y3 ±40 (op.).', 'カタログ表記：L側下タレット（op.）、Y3 ±40（op.）。'),
+        note: L('The left lower turret is an option. When fitted, it has Y (Y3 ±40), like the right one.', 'L側の下タレットはオプション。搭載時はR側と同じくY軸付き（Y3 ±40）。'),
       },
     ],
     sources: [CAT('4–5'), SITE('jx-250'), GUIDE],

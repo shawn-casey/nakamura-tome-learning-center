@@ -55,8 +55,14 @@ export const CALLS: JudgmentCall[] = [
   {
     id: 'jx-250',
     title: L('JX-250S / JX-250W', 'JX-250S／JX-250W'),
-    decision: L('One model with two specs: S (right lower turret) and W (adds a left lower turret with Y as an option).', '1機種2仕様として掲載：S（右の下タレット）とW（左の下タレットを追加、Y軸はオプション）。'),
-    why: L('The names are the team\'s. The catalog shows the L-lower turret and its Y3 axis as options.', 'S／Wはチーム内の呼び方。カタログではL側下タレットとそのY3軸はオプション。'),
+    decision: L(
+      'One model with two specs: S (right lower turret) and W (adds a left lower turret). Both lower turrets have Y.',
+      '1機種2仕様として掲載：S（右の下タレット）とW（左の下タレットを追加）。下タレットはどちらもY軸付き。',
+    ),
+    why: L(
+      'The names are the team\'s. The catalog shows the left lower turret as an option; Methods lists "L/R twin turret with Y axis (op. L turret)", and the team confirmed Y on both lower turrets.',
+      'S／Wはチーム内の呼び方。カタログではL側下タレットはオプション。Methods社の資料には「L/R twin turret with Y axis (op. L turret)」とあり、チームでも両方の下タレットにY軸があることを確認済み。',
+    ),
   },
   {
     id: 'sc100x2',

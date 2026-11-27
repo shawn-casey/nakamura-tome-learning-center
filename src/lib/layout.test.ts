@@ -227,6 +227,16 @@ describe('Japanese text', () => {
     expect(empty).toEqual([]);
   });
 
+  it('JX-250W has Y on both lower turrets', () => {
+    const jx = m('jx-250');
+    const w = variantsOf(jx).filter((v) => v.configKey === 'W');
+    expect(w).toHaveLength(1);
+    expect(layoutSentence(w[0])).toBe('B軸工具主軸、下タレット2台（すべてY軸付き）、対向R主軸。');
+    setLang('en');
+    expect(layoutSentence(w[0])).toBe('A B-axis tool spindle, two lower turrets, all with Y, and an opposed right spindle.');
+    setLang('ja');
+  });
+
   it('builds the layout sentence in Japanese word order', () => {
     expect(layoutSentence(baseVariant(m('wt-100')))).toBe('上タレット1台（Y軸付き）、下タレット1台（Y軸なし）、対向R主軸。');
     expect(layoutSentence(baseVariant(m('wy-100v')))).toBe('上タレット1台（右・Y軸付き）、下タレット1台（左・Y軸付き）、対向R主軸。');
