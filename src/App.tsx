@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react';
+import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+import Layout from './components/Layout';
+import About from './pages/About';
+import Basics from './pages/Basics';
+import Gallery from './pages/Gallery';
+import Home from './pages/Home';
+import Lineup from './pages/Lineup';
+import ModelPage from './pages/ModelPage';
+import Options from './pages/Options';
+import Names from './pages/Names';
+import { PracticeHub, PracticeSession } from './pages/practice/Practice';
+
+// Hash routing so the built site works from any static host, shared folder or
+// USB stick (file://). Some previews (chat file viewers, mail and Teams
+// previews) load the page with no real address (about:srcdoc), where hash
+// routing can't build URLs; there it falls back to in-memory navigation.
+function addressUsable(): boolean {
+  try {
+    const { origin, href } = window.location;
+    new URL('/', origin !== 'null' ? origin : href);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function Router({ children }: { children: ReactNode }) {
+  return addressUsable() ? <HashRouter>{children}</HashRouter> : <MemoryRouter>{children}</MemoryRouter>;
+}
+
+export default function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/basics" element={<Basics />} />
+          <Route path="/lineup" element={<Lineup />} />
+          <Route path="/model/:id" element={<ModelPage />} />
+          <Route path="/options" element={<Options />} />
+          <Route path="/names" element={<Names />} />
+          <Route path="/practice" element={<PracticeHub />} />
+          <Route path="/practice/:mode" element={<PracticeSession />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/gallery" element={<Gallery />} />
+          <Route path="*" element={<Home />} />
+        </Route>
+      </Routes>
+    </Router>
+  );
+}

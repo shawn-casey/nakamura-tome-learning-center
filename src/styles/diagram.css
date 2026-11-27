@@ -1,0 +1,241 @@
+/* ==========================================================================
+   Machine diagram (SVG)
+   Color = direction: X red, Y green, Z blue, B (rotary) orange.
+   ========================================================================== */
+.md {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  user-select: none;
+}
+
+.md--paper {
+  --md-sheet: #ffffff;
+  --md-grid-minor: #f0f4f3;
+  --md-grid-major: #e2e9e7;
+  --md-ink: #1b2230;
+  --md-ink-soft: #6c7684;
+  --md-steel-1: #f7f8fa;
+  --md-steel-2: #dfe4e9;
+  --md-steel-3: #c2c9d1;
+  --md-dark-1: #2d55a3;
+  --md-dark-2: #1a3b7e;
+  --md-chuck: #55657e;
+  --md-jaw: #8d9ab0;
+  --md-chuck-1: #8693a8;
+  --md-chuck-2: #5a6982;
+  --md-chuck-3: #3b475c;
+  --md-jaw-1: #9ba7b9;
+  --md-jaw-2: #6c788d;
+  --md-part-1: #eef1f4;
+  --md-part-2: #cbd2da;
+  --md-part-3: #98a2ad;
+  --md-holder: #2b3138;
+  --md-insert: #d9ab1e;
+  --md-rail: #e8ebee;
+  --md-housing: #d1d7dd;
+  --md-station: #aab2bb;
+  --md-cl: #98a1ab;
+  --md-hatch: rgba(30, 35, 41, 0.22);
+  --md-x: var(--axis-x);
+  --md-y: var(--axis-y);
+  --md-z: var(--axis-z);
+  --md-b: var(--axis-b);
+}
+
+.md--blueprint {
+  --md-sheet: #0d2554;
+  --md-grid-minor: rgba(255, 255, 255, 0.045);
+  --md-grid-major: rgba(255, 255, 255, 0.1);
+  --md-ink: #d7e3ff;
+  --md-ink-soft: #8ea6d6;
+  --md-steel-1: rgba(215, 227, 255, 0.24);
+  --md-steel-2: rgba(215, 227, 255, 0.14);
+  --md-steel-3: rgba(215, 227, 255, 0.08);
+  --md-dark-1: #2a4a8e;
+  --md-dark-2: #183470;
+  --md-chuck: #3a5ba0;
+  --md-jaw: #6f8cc7;
+  --md-chuck-1: #4a6bb0;
+  --md-chuck-2: #34539a;
+  --md-chuck-3: #243f7c;
+  --md-jaw-1: #7f9bd2;
+  --md-jaw-2: #5574b4;
+  --md-part-1: rgba(255, 255, 255, 0.45);
+  --md-part-2: rgba(255, 255, 255, 0.22);
+  --md-part-3: rgba(255, 255, 255, 0.12);
+  --md-holder: #d7e3ff;
+  --md-insert: #ffc83d;
+  --md-rail: rgba(215, 227, 255, 0.08);
+  --md-housing: rgba(215, 227, 255, 0.14);
+  --md-station: rgba(215, 227, 255, 0.3);
+  --md-cl: rgba(215, 227, 255, 0.5);
+  --md-hatch: rgba(215, 227, 255, 0.25);
+  --md-x: #ff6b6e;
+  --md-y: #39e07a;
+  --md-z: #6fa8ff;
+  --md-b: #ffb547;
+}
+
+.md-sheet { fill: var(--md-sheet); }
+.md-grid-minor { stroke: var(--md-grid-minor); stroke-width: 1; }
+.md-grid-major { stroke: var(--md-grid-major); stroke-width: 1; }
+.md-cl { fill: none; stroke: var(--md-cl); stroke-width: 1.5; stroke-dasharray: 24 6 4 6; }
+
+.md-stop-steel-1 { stop-color: var(--md-steel-1); }
+.md-stop-steel-2 { stop-color: var(--md-steel-2); }
+.md-stop-steel-3 { stop-color: var(--md-steel-3); }
+.md-stop-dark-1 { stop-color: var(--md-dark-1); }
+.md-stop-dark-2 { stop-color: var(--md-dark-2); }
+.md-stop-part-1 { stop-color: var(--md-part-1); }
+.md-stop-part-2 { stop-color: var(--md-part-2); }
+.md-stop-part-3 { stop-color: var(--md-part-3); }
+
+.md-headstock, .md-head { stroke: var(--md-ink); stroke-width: 1.5; }
+.md-chuck, .md-nose { fill: var(--md-chuck); stroke: var(--md-ink); stroke-width: 1.4; }
+.md-jaw { fill: var(--md-jaw); stroke: var(--md-ink); stroke-width: 1.1; }
+.md-chuck-body { stroke: var(--md-ink); stroke-width: 1.4; }
+.md-chuck-line { stroke: var(--md-ink); stroke-width: 1; opacity: 0.35; }
+.md-jaw-body { stroke: var(--md-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.md-jaw-bolt { fill: none; stroke: var(--md-ink); stroke-width: 1; opacity: 0.55; }
+.md-grip { stroke: var(--md-ink); stroke-width: 2.2; stroke-linecap: round; }
+.md-stop-chuck-1 { stop-color: var(--md-chuck-1); }
+.md-stop-chuck-2 { stop-color: var(--md-chuck-2); }
+.md-stop-chuck-3 { stop-color: var(--md-chuck-3); }
+.md-stop-jaw-1 { stop-color: var(--md-jaw-1); }
+.md-stop-jaw-2 { stop-color: var(--md-jaw-2); }
+.md-hidden { fill: none; stroke: var(--md-ink); stroke-width: 1.1; stroke-dasharray: 5 3; opacity: 0.55; }
+.md-workpiece { stroke: var(--md-ink); stroke-width: 1.2; }
+.md-workpiece-line { stroke: var(--md-hatch); stroke-width: 1; }
+.md-spindle-label {
+  font: 700 30px/1 var(--font-drawing);
+  fill: #fff;
+  text-anchor: middle;
+  letter-spacing: 0.02em;
+}
+.md-spindle-label--sm { font-size: 15px; letter-spacing: 0.1em; }
+.md--blueprint .md-spindle-label { fill: #eaf1ff; }
+
+.md-rail { fill: var(--md-rail); stroke: var(--md-ink-soft); stroke-width: 1; }
+.md-housing, .md-ram { fill: var(--md-housing); stroke: var(--md-ink); stroke-width: 1.2; }
+.md-drum { stroke: var(--md-ink); stroke-width: 1.6; }
+.md-facet { fill: none; stroke: var(--md-hatch); stroke-width: 1; }
+.md-station { fill: var(--md-station); stroke: var(--md-ink); stroke-width: 1; }
+.md-holder { fill: var(--md-holder); }
+.md-insert { fill: var(--md-insert); stroke: var(--md-ink); stroke-width: 0.8; }
+.md-tool { fill: var(--md-part-2); stroke: var(--md-ink); stroke-width: 1; }
+.md-flute { fill: none; stroke: var(--md-ink); stroke-width: 0.8; opacity: 0.45; }
+.md-ch-label { font: 700 22px/1 var(--font-drawing); fill: var(--md-ink); letter-spacing: 0.04em; }
+.md-ch-label--inv { fill: #fff; }
+.md-ghost rect { fill: none; stroke: var(--md-ink); stroke-width: 1.2; stroke-dasharray: 4 4; opacity: 0.35; }
+
+.md-atc-ring { fill: none; stroke: var(--md-ink-soft); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.md-atc-pot { fill: var(--md-station); stroke: var(--md-ink); stroke-width: 0.8; }
+.md-atc-label { font: 600 12px var(--font-mono); fill: var(--md-ink-soft); letter-spacing: 0.08em; }
+
+.md-tailstock { fill: var(--md-housing); stroke: var(--md-ink); stroke-width: 1.4; }
+.md-quill { fill: var(--md-steel-2); stroke: var(--md-ink); stroke-width: 1.2; }
+.md-center { fill: var(--md-chuck); stroke: var(--md-ink); stroke-width: 1; }
+.md-tailstock + .md-quill + .md-center + .md-spindle-label { fill: var(--md-ink); }
+
+.md-block { fill: var(--md-housing); stroke: var(--md-ink); stroke-width: 1.4; }
+.md-block-hatch { stroke: none; }
+.md-hatch { stroke: var(--md-hatch); stroke-width: 1.5; }
+
+.md-axis { fill: none; stroke-width: 3; stroke-linecap: round; }
+.md-axis-x { stroke: var(--md-x); }
+.md-axis-y { stroke: var(--md-y); }
+.md-axis-z { stroke: var(--md-z); }
+.md-axis-b { stroke: var(--md-b); }
+.md-head-x { fill: var(--md-x); }
+.md-head-y { fill: var(--md-y); }
+.md-head-z { fill: var(--md-z); }
+.md-head-b { fill: var(--md-b); }
+.md-head-ink { fill: var(--md-ink-soft); }
+.md-axis-label { font: 600 15px var(--font-mono); }
+.md-label-x { fill: var(--md-x); }
+.md-label-y { fill: var(--md-y); }
+.md-label-z { fill: var(--md-z); }
+.md-label-b { fill: var(--md-b); }
+.md-op { font-size: 11px; font-weight: 500; }
+.md-gizmo-dot { fill: var(--md-ink); }
+
+.md-optional .md-axis { stroke-dasharray: 6 5; }
+.md-optional rect,
+.md-optional path:not(.md-axis) { stroke-dasharray: 5 4; fill-opacity: 0.28; }
+.md-opt-tag { font: 600 11px var(--font-mono); fill: var(--md-ink-soft); letter-spacing: 0.1em; }
+
+.md-key { font: 600 13px var(--font-mono); }
+.md-key-note { font: 500 11px var(--font-mono); fill: var(--md-ink-soft); }
+.md-tb-box { fill: var(--md-sheet); stroke: var(--md-ink); stroke-width: 1.4; }
+.md-tb-line { stroke: var(--md-ink); stroke-width: 1; }
+.md-tb-name { font: 700 22px var(--font-drawing); fill: var(--md-ink); letter-spacing: 0.01em; }
+.md-tb-sub { font: 500 10px var(--font-mono); fill: var(--md-ink-soft); letter-spacing: 0.06em; }
+.md-tb-small { font: 500 9px var(--font-mono); fill: var(--md-ink-soft); letter-spacing: 0.14em; }
+.md-tb-strong { font-size: 12px; font-weight: 600; fill: var(--md-ink); }
+
+/* Focus + dim */
+.md-part { transition: opacity 0.28s var(--ease-out); }
+.md-dim { opacity: 0.13; }
+
+/* Mini (cards): bolder strokes so it reads at 260px wide */
+.md--mini .md-axis { stroke-width: 6; }
+.md--mini .md-cl { stroke-width: 3; stroke-dasharray: 30 10 6 10; }
+.md--mini .md-drum,
+.md--mini .md-headstock,
+.md--mini .md-head,
+.md--mini .md-chuck,
+.md--mini .md-chuck-body,
+.md--mini .md-jaw-body { stroke-width: 2.4; }
+.md--mini .md-jaw-bolt, .md--mini .md-chuck-line, .md--mini .md-hidden { display: none; }
+.md--mini .md-ch-label { font-size: 28px; }
+.md--mini .md-grid-minor { stroke: transparent; }
+.md--mini .md-atc-ring { stroke-width: 2.4; }
+
+/* Motion: show how a unit moves along one axis */
+.md-mover { transform-box: fill-box; transform-origin: center; }
+.md-jog-x { animation: md-jog-x 1.9s var(--ease-in-out) infinite; }
+.md-jog-z { animation: md-jog-z 1.9s var(--ease-in-out) infinite; }
+.md-jog-y { animation: md-jog-y 1.9s var(--ease-in-out) infinite; }
+.md-swing { animation: md-swing 2.2s var(--ease-in-out) infinite; }
+
+@keyframes md-jog-x {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-11px); }
+  70% { transform: translateY(8px); }
+}
+@keyframes md-jog-z {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(-14px); }
+  70% { transform: translateX(10px); }
+}
+@keyframes md-jog-y {
+  0%, 100% { transform: translate(0, 0); }
+  35% { transform: translate(8px, -8px); }
+  70% { transform: translate(-6px, 6px); }
+}
+@keyframes md-swing {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-12deg); }
+  70% { transform: rotate(10deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-jog-x, .md-jog-y, .md-jog-z, .md-swing { animation: none; }
+}
+
+/* Turret: head, neck and housing box, like the catalog pictograms */
+.md-bar { stroke: var(--md-ink); stroke-width: 1.6; }
+.md-seg { fill: none; stroke: var(--md-ink); stroke-width: 1; opacity: 0.28; }
+.md-neck { fill: var(--md-housing); stroke: var(--md-ink); stroke-width: 1.2; }
+.md-tbox { stroke: var(--md-ink); stroke-width: 1.5; }
+.md-head-line { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+.md--mini .md-bar, .md--mini .md-tbox { stroke-width: 2.6; }
+.md--mini .md-seg { stroke-width: 1.6; }
+
+/* Fixed turret: indexes, no axis travel */
+.md-axis-ink { stroke: var(--md-ink-soft); stroke-width: 2.2; }
+.md-ground-line { stroke: var(--md-ink); stroke-width: 1.6; }
+.md-ground-hatch { fill: none; stroke: var(--md-ink); stroke-width: 1.1; }
+.md--mini .md-axis-ink { stroke-width: 4; }
