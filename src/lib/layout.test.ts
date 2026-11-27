@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { setLang, type T } from '../i18n';
+
+// The app opens in Japanese; these assertions are written in English.
+setLang('en');
 import { MODELS } from '../data/models';
 import { CALL_BY_ID } from '../data/notes';
 import { CATCHERS, catcherKinds } from '../data/options';
@@ -187,5 +191,53 @@ describe('build mode', () => {
     expect(miss.correct).toBe(false);
     expect(miss.lines.find((l) => !l.ok)?.text).toBe('Sides: upper turret on the right, lower on the left');
     expect(checkBuild(m('wy-250l'), wy).correct).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Japanese
+// ---------------------------------------------------------------------------
+import { CALLS } from '../data/notes';
+import { FAMILIES, NAME_TOKENS, SERIES } from '../data/series';
+import { CATCHER_INFO, INCOMPATIBLE, TAILSTOCK_TYPES } from '../data/options';
+import { FILTERS } from './layout';
+
+const JA_CHARS = /[\u3040-\u30ff\u3400-\u9fff]/;
+const isT = (x: unknown): x is T => typeof x === 'object' && x !== null && 'en' in x && 'ja' in x;
+function collect(x: unknown, out: T[] = [], seen = new Set<unknown>()): T[] {
+  if (!x || typeof x !== 'object' || seen.has(x)) return out;
+  seen.add(x);
+  if (isT(x)) out.push(x);
+  else for (const v of Object.values(x as object)) collect(v, out, seen);
+  return out;
+}
+
+describe('Japanese text', () => {
+  const m = (id: string) => MODELS.find((x) => x.id === id)!;
+  beforeAll(() => setLang('ja'));
+  afterAll(() => setLang('en'));
+
+  it('every bilingual string in the data has Japanese', () => {
+    const all = collect([MODELS, CALLS, FAMILIES, SERIES, NAME_TOKENS, CATCHER_INFO, INCOMPATIBLE, TAILSTOCK_TYPES, FILTERS]);
+    expect(all.length).toBeGreaterThan(300);
+    // Codes and names (NT-Flex+, X3, B1) are the same in both languages; anything with English words needs Japanese.
+    const missing = all.filter((x) => x.en !== x.ja && /[a-z]{3,}/.test(x.en) && !JA_CHARS.test(x.ja));
+    expect(missing.map((x) => x.en)).toEqual([]);
+    const empty = all.filter((x) => Boolean(x.en) !== Boolean(x.ja));
+    expect(empty).toEqual([]);
+  });
+
+  it('builds the layout sentence in Japanese word order', () => {
+    expect(layoutSentence(baseVariant(m('wt-100')))).toBe('上タレット1台（Y軸付き）、下タレット1台（Y軸なし）、対向R主軸。');
+    expect(layoutSentence(baseVariant(m('wy-100v')))).toBe('上タレット1台（右・Y軸付き）、下タレット1台（左・Y軸付き）、対向R主軸。');
+    expect(layoutSentence(baseVariant(m('sc-100x2')))).toBe('上タレット1台（Y軸付き）、割出しのみの固定下タレット、X方向にも動くサブ主軸（X3）。');
+  });
+
+  it('gives one-sentence fixes in Japanese', () => {
+    expect(whyNot(m('wy-250l'), baseVariant(m('wt-100')))).toBe('WY-250Lは下タレットにもY軸があります。');
+    expect(whyNotShort(m('wy-250l'), baseVariant(m('wt-100')))).toBe('下タレットにもY軸');
+    const wy = { ...EMPTY_BUILD, upper: 'turret', lower: 'turret', upperY: [true, false], lowerY: [true, false] } as const;
+    const miss = checkBuild(m('wy-150v'), { ...wy, upperY: [true, false], lowerY: [true, false] });
+    expect(miss.lines.find((l) => !l.ok)?.text).toBe('左右：上タレットが右、下タレットが左');
   });
 });

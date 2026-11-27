@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { HashRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import { useLang } from './i18n';
 import About from './pages/About';
 import Basics from './pages/Basics';
 import Gallery from './pages/Gallery';
@@ -30,9 +31,12 @@ function Router({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  // Keyed by language: switching remounts every page so all text is read again.
+  // The address (hash) stays, so you stay on the same page.
+  const lang = useLang();
   return (
     <Router>
-      <Routes>
+      <Routes key={lang}>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/basics" element={<Basics />} />

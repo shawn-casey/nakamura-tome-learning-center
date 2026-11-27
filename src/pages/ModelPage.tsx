@@ -9,6 +9,7 @@ import { CATCHERS, CATCHER_INFO } from '../data/options';
 import { FAMILY_BY_ID, SERIES_BY_ID } from '../data/series';
 import type { Axis, Config, Model, ModelOption } from '../data/types';
 import { baseRight, baseUnits, chNum, describeUnit, features, modelsMatching, signature } from '../lib/layout';
+import { L, joinList, t, tr } from '../i18n';
 
 interface Active {
   focus: string[];
@@ -20,7 +21,7 @@ function legendItems(config: Config) {
   for (const u of config.units) {
     const ch = u.ch;
     if (!ch) {
-      items.push({ key: 'fixed', label: <strong>Fixed turret, index only</strong>, active: { focus: ['fixed', 'units'], motion: null } });
+      items.push({ key: 'fixed', label: <strong>{t('Fixed turret, index only', '固定タレット（割出しのみ）')}</strong>, active: { focus: ['fixed', 'units'], motion: null } });
       continue;
     }
     const all = (['X', 'Y', 'Z'] as Axis[]).filter((a) => u.axes.includes(a) || u.optionalAxes?.includes(a));
@@ -44,7 +45,7 @@ function legendItems(config: Config) {
   }
   if (config.right.spindle !== 'none') {
     const z = config.right.zLabel ?? (config.right.spindle === 'sub' ? 'B' : 'B2');
-    items.push({ key: 'R', label: <strong>{config.right.spindle === 'sub' ? 'Sub spindle' : 'R-spindle'}</strong>, active: { focus: ['R'], motion: null } });
+    items.push({ key: 'R', label: <strong>{config.right.spindle === 'sub' ? t('Sub spindle', 'サブ主軸') : t('R-spindle', 'R主軸')}</strong>, active: { focus: ['R'], motion: null } });
     items.push({ key: 'B2', label: <span className="ax ax-z">{z}</span>, active: { focus: ['B2'], motion: 'B2' } });
     if (config.right.x3) items.push({ key: 'X3', label: <span className="ax ax-x">X3</span>, active: { focus: ['X3'], motion: 'X3' } });
   }
@@ -55,14 +56,15 @@ function legendItems(config: Config) {
 function optionRows(m: Model): ModelOption[] {
   const f = features(m);
   const rows: ModelOption[] = [];
-  if (f.upperY === 'op') rows.push({ name: 'Y-axis on the upper turret', level: 'op' });
-  if (f.lowerY === 'op') rows.push({ name: 'Y-axis on the lower turret', level: 'op', note: m.id === 'nt-flex' ? 'NT-Flex+ spec' : undefined });
-  if (f.x3 === 'op') rows.push({ name: 'X-axis on the right spindle (X3)', level: 'op', note: m.id === 'nt-flex' ? 'NT-Flex+ spec' : undefined });
-  if (f.rSpindleKind === 'Sub') rows.push({ name: 'Sub spindle', level: f.rSpindle === 'std' ? 'std' : 'op' });
-  if (f.turretCount.includes('op.')) rows.push({ name: 'Second lower turret', level: 'op', note: 'JX-250W' });
+  const flexPlus = m.id === 'nt-flex' ? L('NT-Flex+ spec', 'NT-Flex+仕様') : undefined;
+  if (f.upperY === 'op') rows.push({ name: L('Y-axis on the upper turret', '上タレットのY軸'), level: 'op' });
+  if (f.lowerY === 'op') rows.push({ name: L('Y-axis on the lower turret', '下タレットのY軸'), level: 'op', note: flexPlus });
+  if (f.x3 === 'op') rows.push({ name: L('X-axis on the right spindle (X3)', 'R主軸のX軸（X3）'), level: 'op', note: flexPlus });
+  if (f.rSpindleKind === 'Sub') rows.push({ name: L('Sub spindle', 'サブ主軸'), level: f.rSpindle === 'std' ? 'std' : 'op' });
+  if (f.turretCount.includes('op.')) rows.push({ name: L('Second lower turret', '2台目の下タレット'), level: 'op', note: L('JX-250W', 'JX-250W') });
   const manual = m.options ?? [];
-  if (f.tailstock !== 'none' && !manual.some((o) => o.name.startsWith('Tailstock')))
-    rows.push({ name: 'Tailstock', level: f.tailstock === 'std' ? 'std' : 'op' });
+  if (f.tailstock !== 'none' && !manual.some((o) => o.tailstock))
+    rows.push({ name: L('Tailstock', 'テールストック'), level: f.tailstock === 'std' ? 'std' : 'op' });
   return [...rows, ...manual];
 }
 
@@ -76,9 +78,9 @@ export default function ModelPage() {
   if (!model) {
     return (
       <div className="wrap section">
-        <h1>Not in the lineup</h1>
+        <h1>{t('Not in the lineup', '機種一覧にありません')}</h1>
         <p className="lead" style={{ marginTop: 12 }}>
-          <Link to="/lineup">Back to the lineup</Link>
+          <Link to="/lineup">{t('Back to the lineup', '機種一覧に戻る')}</Link>
         </p>
       </div>
     );
@@ -101,10 +103,10 @@ export default function ModelPage() {
 
   return (
     <div className="wrap" style={{ paddingTop: 36, paddingBottom: 72 }}>
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/lineup">Lineup</Link>
+      <nav className="crumbs" aria-label={t('Breadcrumb', 'パンくずリスト')}>
+        <Link to="/lineup">{t('Lineup', '機種一覧')}</Link>
         <span>/</span>
-        <Link to={`/lineup?family=${model.family}`}>{family.name}</Link>
+        <Link to={`/lineup?family=${model.family}`}>{tr(family.name)}</Link>
         <span>/</span>
         <span>{series.name}</span>
       </nav>
@@ -113,9 +115,9 @@ export default function ModelPage() {
         <div>
           <h1>
             {model.name}
-            {model.isNew && <span className="pill pill-new">New</span>}
+            {model.isNew && <span className="pill pill-new">{t('New', '新機種')}</span>}
           </h1>
-          <p className="lead">{model.summary}</p>
+          <p className="lead">{tr(model.summary)}</p>
           {model.tagline && (
             <p className="tagline">
               <q>{model.tagline}</q>
@@ -123,12 +125,12 @@ export default function ModelPage() {
             </p>
           )}
         </div>
-        {model.isNew && <span className="pill pill-outline">{model.isNew}</span>}
+        {model.isNew && <span className="pill pill-outline">{tr(model.isNew)}</span>}
       </div>
 
       {model.configs.length > 1 && (
         <div style={{ marginTop: 24 }}>
-          <div className="seg" role="group" aria-label="Choose a spec">
+          <div className="seg" role="group" aria-label={t('Choose a spec', '仕様を選ぶ')}>
             {model.configs.map((c, i) => (
               <button
                 key={c.key}
@@ -138,8 +140,8 @@ export default function ModelPage() {
                   setPinned(null);
                 }}
               >
-                {c.label}
-                {c.optional && !c.label.includes('op.') && <span className="ax-op" style={{ marginLeft: 6 }}>{i === 0 ? '' : 'alt.'}</span>}
+                {tr(c.label)}
+                {c.optional && !c.label.en.includes('op.') && <span className="ax-op" style={{ marginLeft: 6 }}>{i === 0 ? '' : t('alt.', '別仕様')}</span>}
               </button>
             ))}
           </div>
@@ -150,11 +152,11 @@ export default function ModelPage() {
         <div className="card diagram-card sticky-figure">
           <MachineDiagram
             spec={specFromConfig(config)}
-            title={{ name: model.name, sub: `${family.name}, ${config.label.toLowerCase()}` }}
+            title={{ name: model.name, sub: t(`${family.name.en}, ${config.label.en.toLowerCase()}`, `${family.name.ja}・${config.label.ja}`) }}
             focus={active?.focus ?? null}
             motion={active?.motion ?? null}
           />
-          <div className="legend" role="group" aria-label="Highlight part of the layout" onMouseLeave={() => setHover(null)}>
+          <div className="legend" role="group" aria-label={t('Highlight part of the layout', '構成の一部を強調表示')} onMouseLeave={() => setHover(null)}>
             {items.map((it) => (
               <button
                 key={it.key}
@@ -169,34 +171,34 @@ export default function ModelPage() {
               </button>
             ))}
           </div>
-          <p className="legend-hint">Hover or tap an axis to see how that unit moves.</p>
-          {config.note && <p className="note">{config.note}</p>}
+          <p className="legend-hint">{t('Hover or tap an axis to see how that unit moves.', '軸にカーソルを合わせるかタップすると、そのユニットの動きが見られます。')}</p>
+          {config.note && <p className="note">{tr(config.note)}</p>}
         </div>
 
         <aside className="panel">
           <section className="panel-sec">
-            <h4>Remember it</h4>
-            <p className="remember">{model.remember}</p>
+            <h4>{t('Remember it', '覚え方')}</h4>
+            <p className="remember">{tr(model.remember)}</p>
           </section>
 
           <section className="panel-sec">
-            <h4>Axis map</h4>
+            <h4>{t('Axis map', '軸の構成')}</h4>
             <table className="axis-table">
               <thead>
                 <tr>
-                  <th>Unit</th>
-                  <th>Where</th>
-                  <th>Axes</th>
+                  <th>{t('Unit', '系統')}</th>
+                  <th>{t('Where', '位置')}</th>
+                  <th>{t('Axes', '軸')}</th>
                 </tr>
               </thead>
               <tbody>
                 {config.units.map((u, i) => (
                   <tr key={i}>
-                    <td>{u.ch ?? (u.type === 'fixed-turret' ? 'Fixed' : '')}</td>
+                    <td>{u.ch ?? (u.type === 'fixed-turret' ? t('Fixed', '固定') : '')}</td>
                     <td>{describeUnit({ ...u, axes: u.axes })}</td>
                     <td>
                       {u.type === 'fixed-turret' ? (
-                        <span className="muted">Indexes only</span>
+                        <span className="muted">{t('Indexes only', '割出しのみ')}</span>
                       ) : (
                         <AxisText axes={u.axes} opt={u.optionalAxes} ch={u.ch} />
                       )}
@@ -208,12 +210,12 @@ export default function ModelPage() {
                   <td>R</td>
                   <td>
                     {config.right.spindle === 'opposed'
-                      ? 'Opposed spindle'
+                      ? t('Opposed spindle', '対向主軸')
                       : config.right.spindle === 'sub'
-                        ? `Sub spindle${config.optional ? ' (op.)' : ''}`
+                        ? t(`Sub spindle${config.optional ? ' (op.)' : ''}`, `サブ主軸${config.optional ? '（op.）' : ''}`)
                         : config.right.tailstock
-                          ? `Tailstock${config.right.tailstock === 'op' ? ' (op.)' : ''}`
-                          : 'Nothing'}
+                          ? t(`Tailstock${config.right.tailstock === 'op' ? ' (op.)' : ''}`, `テールストック${config.right.tailstock === 'op' ? '（op.）' : ''}`)
+                          : t('Nothing', 'なし')}
                   </td>
                   <td>
                     {config.right.spindle !== 'none' ? (
@@ -224,16 +226,16 @@ export default function ModelPage() {
                         {config.right.x3 && <span className="ax ax-x">X3{config.right.x3 === 'op' && <span className="ax-op">op.</span>}</span>}
                       </>
                     ) : (
-                      <span className="muted">None</span>
+                      <span className="muted">{t('None', 'なし')}</span>
                     )}
                   </td>
                 </tr>
                 {config.right.spindle !== 'none' && config.right.tailstock && (
                   <tr>
                     <td>TS</td>
-                    <td>NC tailstock{config.right.tailstock === 'op' ? ' (op.)' : ''}</td>
+                    <td>{t('NC tailstock', 'NCテールストック')}{config.right.tailstock === 'op' ? t(' (op.)', '（op.）') : ''}</td>
                     <td>
-                      <span className="muted">None</span>
+                      <span className="muted">{t('None', 'なし')}</span>
                     </td>
                   </tr>
                 )}
@@ -243,15 +245,15 @@ export default function ModelPage() {
 
           {optionRows(model).length > 0 && (
             <section className="panel-sec">
-              <h4>Layout options</h4>
+              <h4>{t('Layout options', '構成に関わるオプション')}</h4>
               <ul className="opt-list">
                 {optionRows(model).map((o) => (
-                  <li key={o.name}>
+                  <li key={o.name.en}>
                     <div>
-                      {o.name}
-                      {o.note && <div className="muted small">{o.note}</div>}
+                      {tr(o.name)}
+                      {o.note && <div className="muted small">{tr(o.note)}</div>}
                     </div>
-                    <span className={`level level-${o.level}`}>{o.level === 'std' ? 'Standard' : 'Option'}</span>
+                    <span className={`level level-${o.level}`}>{o.level === 'std' ? t('Standard', '標準') : t('Option', 'オプション')}</span>
                   </li>
                 ))}
               </ul>
@@ -260,50 +262,61 @@ export default function ModelPage() {
 
           {catchers && (
             <section className="panel-sec">
-              <h4>Parts catchers</h4>
-              <CatcherMap config={config} items={catchers.items} label={`Where the parts catchers sit on the ${model.name}`} />
+              <h4>{t('Parts catchers', 'パーツキャッチャ')}</h4>
+              <CatcherMap
+                config={config}
+                items={catchers.items}
+                label={t(`Where the parts catchers sit on the ${model.name}`, `${model.name}のパーツキャッチャの位置`)}
+              />
               <ul className="catcher-list">
                 {catchers.items.map((c, i) => (
                   <li key={i}>
                     <CatcherKey kind={c.kind} />
                     <div>
-                      {CATCHER_INFO[c.kind].name}
-                      {c.std && <span className="level level-std" style={{ marginLeft: 8 }}>Standard</span>}
-                      {c.note && <div className="muted small">{c.note}</div>}
+                      {tr(CATCHER_INFO[c.kind].name)}
+                      {c.std && <span className="level level-std" style={{ marginLeft: 8 }}>{t('Standard', '標準')}</span>}
+                      {c.note && <div className="muted small">{tr(c.note)}</div>}
                     </div>
                   </li>
                 ))}
               </ul>
               <p className="muted small">
                 {catchers.predecessor
-                  ? `Not in the Options Guide yet. Shown from the ${catchers.guideName} it replaces; confirm before quoting.`
-                  : 'From the Options Guide Ver.4.0.'}{' '}
+                  ? t(
+                      `Not in the Options Guide yet. Shown from the ${catchers.guideName} it replaces; confirm before quoting.`,
+                      `オプション説明書にはまだ記載がないため、前機種${catchers.guideName}の内容を表示しています。見積の前に確認してください。`,
+                    )
+                  : t('From the Options Guide Ver.4.0.', 'オプション説明書 Ver.4.0 による。')}{' '}
                 <Link to="/options" className="text-link">
-                  What each catcher does
+                  {t('What each catcher does', '各パーツキャッチャの説明')}
                 </Link>
               </p>
             </section>
           )}
 
           <section className="panel-sec">
-            <h4>Same layout</h4>
+            <h4>{t('Same layout', '同じ構成の機種')}</h4>
             {same.length ? (
               <div className="link-list">
                 {same.map((s) => (
                   <Link key={s.modelId} to={`/model/${s.modelId}`}>
                     <span className="pill">
                       {MODEL_BY_ID[s.modelId].name}
-                      {s.viaOption && <span className="ax-op">with {s.notes.join(', ')}</span>}
+                      {s.viaOption && (
+                        <span className="ax-op">
+                          {t(`with ${joinList(s.notes.map((n) => tr(n)))}`, `${joinList(s.notes.map((n) => tr(n)))}で該当`)}
+                        </span>
+                      )}
                     </span>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="muted">No other machine has exactly this layout.</p>
+              <p className="muted">{t('No other machine has exactly this layout.', 'まったく同じ構成の機種はほかにありません。')}</p>
             )}
             {siblings.length > 0 && (
               <>
-                <h4 style={{ marginTop: 20 }}>Rest of the {series.name} series</h4>
+                <h4 style={{ marginTop: 20 }}>{t(`Rest of the ${series.name} series`, `${series.name}シリーズのほかの機種`)}</h4>
                 <div className="link-list">
                   {siblings.map((s) => (
                     <Link key={s.id} to={`/model/${s.id}`}>
@@ -316,16 +329,16 @@ export default function ModelPage() {
           </section>
 
           <section className="panel-sec">
-            <h4>Sources</h4>
+            <h4>{t('Sources', '出典')}</h4>
             <ul className="sources">
               {model.sources.map((s) => (
-                <li key={s.label}>
+                <li key={s.label.en}>
                   {s.url ? (
                     <a href={s.url} target="_blank" rel="noreferrer">
-                      {s.label}
+                      {tr(s.label)}
                     </a>
                   ) : (
-                    s.label
+                    tr(s.label)
                   )}
                 </li>
               ))}
@@ -338,13 +351,13 @@ export default function ModelPage() {
         <Link to={`/model/${prev.id}`} className="pager-link">
           <IconPrev size={18} />
           <span>
-            <small>Previous</small>
+            <small>{t('Previous', '前へ')}</small>
             <strong>{prev.name}</strong>
           </span>
         </Link>
         <Link to={`/model/${next.id}`} className="pager-link pager-next">
           <span>
-            <small>Next</small>
+            <small>{t('Next', '次へ')}</small>
             <strong>{next.name}</strong>
           </span>
           <IconNext size={18} />

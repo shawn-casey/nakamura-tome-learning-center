@@ -1,6 +1,7 @@
 import MachineDiagram, { specFromConfig } from '../components/MachineDiagram';
 import { MODELS } from '../data/models';
 import { FAMILY_BY_ID } from '../data/series';
+import { tr } from '../i18n';
 
 /** Every layout in every spec, for checking the drawings. Not linked in the nav. */
 export default function Gallery() {
@@ -16,10 +17,10 @@ export default function Gallery() {
             <figure key={m.id + c.key} className="card" style={{ margin: 0, padding: 10 }}>
               <MachineDiagram
                 spec={specFromConfig(c)}
-                title={{ name: m.name, sub: `${FAMILY_BY_ID[m.family].name} · ${c.label}` }}
+                title={{ name: m.name, sub: `${tr(FAMILY_BY_ID[m.family].name)} · ${tr(c.label)}` }}
               />
               <figcaption style={{ padding: '8px 4px 0', fontWeight: 600 }}>
-                {m.name} — {c.label}
+                {m.name} — {tr(c.label)}
               </figcaption>
             </figure>
           )),

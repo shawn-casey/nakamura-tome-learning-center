@@ -1,19 +1,22 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
 import logo from "../assets/nt-logo.png";
+import { setLang, t, useLang } from "../i18n";
 
-const NAV = [
-  { to: "/basics", label: "Basics" },
-  { to: "/lineup", label: "Lineup" },
-  { to: "/options", label: "Options" },
-  { to: "/names", label: "Model names" },
-  { to: "/practice", label: "Practice" },
+const nav = () => [
+  { to: "/basics", label: t("Basics", "読み方") },
+  { to: "/lineup", label: t("Lineup", "機種一覧") },
+  { to: "/options", label: t("Options", "オプション") },
+  { to: "/names", label: t("Model names", "機種名") },
+  { to: "/practice", label: t("Practice", "練習問題") },
 ];
 
-const SITE = "https://www.nakamura-tome.com/";
+const SITE_EN = "https://www.nakamura-tome.com/";
+const SITE_JA = "https://www.nakamura-tome.co.jp/";
 
 // Add ?embed to the page address (before the #) to drop the logo row and footer,
 // so the Learning Center can sit inside a nakamura-tome.com page under the site's own header.
+// Add ?lang=en (or ?lang=ja) to open in a given language; otherwise Japanese, or the last choice.
 function isEmbedded(): boolean {
   try {
     return new URLSearchParams(window.location.search).has("embed");
@@ -22,10 +25,28 @@ function isEmbedded(): boolean {
   }
 }
 
+/** 日本語 | English. Each label is written in its own language, so it reads the same whichever one is on. */
+function LangSwitch({ className = "" }: { className?: string }) {
+  const lang = useLang();
+  return (
+    <div className={`lang-switch ${className}`} role="group" aria-label="Language / 言語">
+      <button type="button" lang="ja" aria-pressed={lang === "ja"} onClick={() => setLang("ja")}>
+        日本語
+      </button>
+      <button type="button" lang="en" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
+        English
+      </button>
+    </div>
+  );
+}
+
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const [embedded] = useState(isEmbedded);
+  const NAV = nav();
+  const site = t(SITE_EN, SITE_JA);
+  const siteLabel = t("nakamura-tome.com", "nakamura-tome.co.jp");
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -39,7 +60,7 @@ export default function Layout() {
             <Link
               to="/"
               className="brand"
-              aria-label="Nakamura-Tome Learning Center home"
+              aria-label={t("Nakamura-Tome Learning Center home", "中村留 ラーニングセンター トップ")}
             >
               <img
                 src={logo}
@@ -49,27 +70,23 @@ export default function Layout() {
                 height={31}
               />
               <span className="brand-sep" />
-              <span className="brand-sub">Learning Center</span>
+              <span className="brand-sub">{t("Learning Center", "ラーニングセンター")}</span>
             </Link>
-            <a
-              href={SITE}
-              className="head-link"
-              target="_blank"
-              rel="noreferrer"
-            >
-              nakamura-tome.com
+            <LangSwitch />
+            <a href={site} className="head-link" target="_blank" rel="noreferrer">
+              {siteLabel}
             </a>
             <button
               className="nav-toggle"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
             >
-              Menu
+              {t("Menu", "メニュー")}
             </button>
           </div>
         </header>
       )}
-      <nav className={`nav${open ? " open" : ""}`} aria-label="Learning Center">
+      <nav className={`nav${open ? " open" : ""}`} aria-label={t("Learning Center", "ラーニングセンター")}>
         <div className="wrap nav-inner">
           {NAV.map((n) => (
             <NavLink
@@ -81,6 +98,7 @@ export default function Layout() {
               {n.label}
             </NavLink>
           ))}
+          {embedded && <LangSwitch className="lang-switch--nav" />}
         </div>
       </nav>
       <main key={pathname} className="page-enter">
@@ -98,12 +116,14 @@ export default function Layout() {
                 height={31}
               />
               <p>
-                Learning Center: machine layouts, turrets and axes for the
-                current lineup.
+                {t(
+                  "Learning Center: machine layouts, turrets and axes for the current lineup.",
+                  "ラーニングセンター：現行機種の機械構成、タレット、軸を学べます。",
+                )}
               </p>
             </div>
             <div>
-              <h4>Learn</h4>
+              <h4>{t("Learn", "学ぶ")}</h4>
               <ul>
                 {NAV.slice(0, 4).map((n) => (
                   <li key={n.to}>
@@ -113,37 +133,38 @@ export default function Layout() {
               </ul>
             </div>
             <div>
-              <h4>Practice</h4>
+              <h4>{t("Practice", "練習問題")}</h4>
               <ul>
                 <li>
-                  <Link to="/practice/pick">Name the machine</Link>
+                  <Link to="/practice/pick">{t("Name the machine", "機種を選ぶ")}</Link>
                 </li>
                 <li>
-                  <Link to="/practice/type">Name from memory</Link>
+                  <Link to="/practice/type">{t("Name from memory", "機種名を答える")}</Link>
                 </li>
                 <li>
-                  <Link to="/practice/build">Build the layout</Link>
+                  <Link to="/practice/build">{t("Build the layout", "構成を組み立てる")}</Link>
                 </li>
                 <li>
-                  <Link to="/practice/hunt">Feature questions</Link>
+                  <Link to="/practice/hunt">{t("Feature questions", "特徴クイズ")}</Link>
                 </li>
               </ul>
             </div>
             <div>
-              <h4>Nakamura-Tome</h4>
+              <h4>{t("Nakamura-Tome", "中村留精密工業")}</h4>
               <ul>
                 <li>
-                  <a href={SITE} target="_blank" rel="noreferrer">
+                  <a href={SITE_JA} target="_blank" rel="noreferrer">
+                    nakamura-tome.co.jp
+                  </a>
+                </li>
+                <li>
+                  <a href={SITE_EN} target="_blank" rel="noreferrer">
                     nakamura-tome.com
                   </a>
                 </li>
                 <li>
-                  <a
-                    href={`${SITE}products/machines/`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Machine tools
+                  <a href={`${SITE_EN}products/machines/`} target="_blank" rel="noreferrer">
+                    {t("Machine tools", "工作機械（英語）")}
                   </a>
                 </li>
               </ul>

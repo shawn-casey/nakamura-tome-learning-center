@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { IconCheck, IconCross } from './icons';
+import { t } from '../i18n';
 
 export interface QuickCheckProps {
   question: string;
@@ -37,11 +38,11 @@ export default function QuickCheck({ question, options, answer, explain, onSolve
       </div>
       {done && (
         <div className={`feedback ${picked === answer ? 'good' : 'bad'}`}>
-          <strong>{picked === answer ? 'Right. ' : 'Not quite. '}</strong>
+          <strong>{picked === answer ? t('Right. ', '正解。') : t('Not quite. ', '不正解。')}</strong>
           {explain}
           {picked !== answer && (
             <button className="btn btn-sm btn-secondary" style={{ marginLeft: 10 }} onClick={() => setPicked(null)}>
-              Try again
+              {t('Try again', 'もう一度')}
             </button>
           )}
         </div>

@@ -6,6 +6,7 @@ import { MODEL_BY_ID } from '../../data/models';
 import type { Model } from '../../data/types';
 import { layoutSentence, whyMatch, whyNot, whyNotShort } from '../../lib/explain';
 import { baseVariant, resolveModel } from '../../lib/layout';
+import { joinList, t, tr, type T } from '../../i18n';
 import { EMPTY_BUILD, buildLayout, checkBuild, scorePick, type BuildCheck, type BuildState, type HuntQ, type LayoutQ } from '../../lib/quiz';
 
 export interface Result {
@@ -17,6 +18,7 @@ export interface Result {
 type Done = (r: Result) => void;
 
 const nameOf = (id: string) => MODEL_BY_ID[id].name;
+const withNotes = (notes: T[]) => t(`with ${joinList(notes.map((n) => tr(n)))}`, `${joinList(notes.map((n) => tr(n)))}で該当`);
 
 // ---------------------------------------------------------------------------
 // Name the machine (multi-select)
@@ -39,7 +41,7 @@ export function PickQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
   const check = () => {
     setChecked(true);
     const score = scorePick(q, sel);
-    onDone({ score, summary: `${shownCorrect.map(nameOf).join(', ')}`, fix: reasons[0] });
+    onDone({ score, summary: joinList(shownCorrect.map(nameOf)), fix: reasons[0] });
   };
 
   return (
@@ -48,8 +50,8 @@ export function PickQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
         <MachineDiagram spec={specFromVariant(q.group.representative)} />
       </div>
       <div>
-        <div className="q-prompt">Which machines can have this layout?</div>
-        <p className="q-sub">Select every one that matches. Options count too.</p>
+        <div className="q-prompt">{t('Which machines can have this layout?', 'この構成になり得る機種は？')}</div>
+        <p className="q-sub">{t('Select every one that matches. Options count too.', '当てはまる機種をすべて選んでください。オプションで該当する機種も正解です。')}</p>
         <div className="options">
           {q.options.map((id) => {
             const isRight = correct.has(id);
@@ -60,8 +62,8 @@ export function PickQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
               <button key={id} className={`option${state}`} aria-pressed={picked} disabled={checked} onClick={() => toggle(id)}>
                 <span className="box">{picked ? checked && !isRight ? <IconCross size={13} /> : <IconCheck size={13} /> : null}</span>
                 <span className="opt-name">{nameOf(id)}</span>
-                {checked && via?.viaOption && <span className="opt-note">with {via.notes.join(', ')}</span>}
-                {checked && isRight && !picked && <span className="opt-note">missed</span>}
+                {checked && via?.viaOption && <span className="opt-note">{withNotes(via.notes)}</span>}
+                {checked && isRight && !picked && <span className="opt-note">{t('missed', '見落とし')}</span>}
                 {checked && !isRight && picked && <span className="opt-note opt-note--bad">{whyNotShort(MODEL_BY_ID[id], shown)}</span>}
               </button>
             );
@@ -70,7 +72,7 @@ export function PickQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
         {!checked ? (
           <div className="q-actions">
             <button className="btn btn-primary" disabled={sel.length === 0} onClick={check}>
-              Check
+              {t('Check', '答え合わせ')}
             </button>
           </div>
         ) : (
@@ -78,7 +80,9 @@ export function PickQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
             <Fix good={reasons.length === 0} layout={layoutSentence(shown)} reasons={reasons} />
             {hidden.length > 0 && (
               <p className="q-sub" style={{ marginTop: 10 }}>
-                Also matches: {hidden.map((m) => nameOf(m.modelId)).join(', ')}.
+                {t('Also matches: ', 'ほかに該当：')}
+                {joinList(hidden.map((m) => nameOf(m.modelId)))}
+                {t('.', '。')}
               </p>
             )}
           </>
@@ -121,7 +125,7 @@ export function TypeQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
   const check = () => {
     setChecked(true);
     const found = entries.filter((e) => e.ok).length;
-    onDone({ score: found / answer.size, summary: [...answer].map(nameOf).join(', '), fix: reasons[0] });
+    onDone({ score: found / answer.size, summary: joinList([...answer].map(nameOf)), fix: reasons[0] });
   };
 
   return (
@@ -130,9 +134,10 @@ export function TypeQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
         <MachineDiagram spec={specFromVariant(q.group.representative)} />
       </div>
       <div>
-        <div className="q-prompt">Name the machines with this layout</div>
+        <div className="q-prompt">{t('Name the machines with this layout', 'この構成の機種名を答えてください')}</div>
         <p className="q-sub">
-          {answer.size === 1 ? 'One machine matches.' : `${answer.size} machines match.`} Press Enter after each name.
+          {answer.size === 1 ? t('One machine matches.', '該当は1機種です。') : t(`${answer.size} machines match.`, `該当は${answer.size}機種です。`)}
+          {t(' Press Enter after each name.', '1機種ごとにEnterキーを押してください。')}
         </p>
         <form
           className="type-entry"
@@ -145,15 +150,15 @@ export function TypeQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
             ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="e.g. WY-150V"
-            aria-label="Model name"
+            placeholder={t('e.g. WY-150V', '例：WY-150V')}
+            aria-label={t('Model name', '機種名')}
             disabled={checked}
             autoFocus
             autoComplete="off"
             spellCheck={false}
           />
           <button className="btn btn-secondary" type="submit" disabled={checked}>
-            Add
+            {t('Add', '追加')}
           </button>
         </form>
         <div className="answers">
@@ -161,11 +166,11 @@ export function TypeQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
             <span
               key={i}
               className={`answer${checked ? (e.ok ? ' good' : e.id ? ' bad' : ' unknown') : ''}`}
-              title={e.id ? '' : 'Not a machine in the current lineup'}
+              title={e.id ? '' : t('Not a machine in the current lineup', '現行機種にない名前です')}
             >
               {e.id ? nameOf(e.id) : e.raw}
               {!checked && (
-                <button aria-label={`Remove ${e.raw}`} onClick={() => setEntries((x) => x.filter((_, j) => j !== i))}>
+                <button aria-label={t(`Remove ${e.raw}`, `${e.raw}を削除`)} onClick={() => setEntries((x) => x.filter((_, j) => j !== i))}>
                   <IconCross size={12} />
                 </button>
               )}
@@ -183,19 +188,19 @@ export function TypeQuestion({ q, onDone }: { q: LayoutQ; onDone: Done }) {
         {!checked && (
           <div className="q-actions">
             <button className="btn btn-primary" onClick={check} disabled={entries.length === 0}>
-              Check
+              {t('Check', '答え合わせ')}
             </button>
             <button className="btn btn-secondary" onClick={check}>
-              I don&apos;t know
+              {t("I don't know", 'わからない')}
             </button>
           </div>
         )}
         {checked && <Fix good={reasons.length === 0 && entries.every((e) => e.ok)} layout={layoutSentence(q.group.representative)} reasons={reasons} />}
         {checked && (entries.some((e) => !e.ok) || entries.length < answer.size) && (
           <p className="q-sub" style={{ marginTop: 12 }}>
-            {entries.some((e) => e.id && !e.ok) && 'Red: a real machine, but a different layout. '}
-            {entries.some((e) => !e.id) && 'Crossed out: not in the current lineup. '}
-            {entries.filter((e) => e.ok).length < answer.size && 'Dashed: the ones you missed.'}
+            {entries.some((e) => e.id && !e.ok) && t('Red: a real machine, but a different layout. ', '赤：実在する機種だが、構成が違う。')}
+            {entries.some((e) => !e.id) && t('Crossed out: not in the current lineup. ', '取り消し線：現行機種にない名前。')}
+            {entries.filter((e) => e.ok).length < answer.size && t('Dashed: the ones you missed.', '破線：答えられなかった機種。')}
           </p>
         )}
       </div>
@@ -238,12 +243,12 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
       <div>
         {!res ? (
           <div className="card diagram-card">
-            <MachineDiagram spec={specFromLayout(built.units, built.right)} title={{ name: 'Your build', sub: target.name }} />
+            <MachineDiagram spec={specFromLayout(built.units, built.right)} title={{ name: t('Your build', 'あなたの構成'), sub: target.name }} />
           </div>
         ) : (
           <div className="compare-2">
             <figure>
-              <figcaption>Your build</figcaption>
+              <figcaption>{t('Your build', 'あなたの構成')}</figcaption>
               <div className="card diagram-card">
                 <MachineDiagram spec={specFromLayout(built.units, built.right)} variant="mini" />
               </div>
@@ -258,20 +263,20 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
         )}
       </div>
       <div>
-        <div className="q-prompt">Build the {target.name}</div>
-        <p className="q-sub">Set up the standard layout. If it matches an optional spec, that counts too.</p>
+        <div className="q-prompt">{t(`Build the ${target.name}`, `${target.name}の構成を組み立てる`)}</div>
+        <p className="q-sub">{t('Set up the standard layout. If it matches an optional spec, that counts too.', '標準の構成を作ってください。オプション仕様と一致した場合も正解です。')}</p>
         <div className="builder">
           <div className="builder-row">
-            <span className="builder-label">Upper</span>
+            <span className="builder-label">{t('Upper', '上部')}</span>
             <Seg
-              label="Upper"
+              label={t('Upper', '上部')}
               value={b.upper}
               onChange={(v) => set('upper', v)}
               options={[
-                ['turret', '1 turret'],
-                ['turret2', '2 turrets'],
-                ['b-turret', 'B-axis turret'],
-                ['tool-spindle', 'Tool spindle'],
+                ['turret', t('1 turret', 'タレット1台')],
+                ['turret2', t('2 turrets', 'タレット2台')],
+                ['b-turret', t('B-axis turret', 'B軸旋回タレット')],
+                ['tool-spindle', t('Tool spindle', '工具主軸')],
               ]}
             />
             {yUpperCount > 0 && (
@@ -283,33 +288,37 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
                       checked={b.upperY[i]}
                       onChange={(e) => set('upperY', (i === 0 ? [e.target.checked, b.upperY[1]] : [b.upperY[0], e.target.checked]) as [boolean, boolean])}
                     />
-                    Y on {yUpperCount === 2 ? (i === 0 ? 'CH1 (left)' : 'CH2 (right)') : 'CH1'}
+                    {yUpperCount === 2
+                      ? i === 0
+                        ? t('Y on CH1 (left)', 'CH1（左）にY軸')
+                        : t('Y on CH2 (right)', 'CH2（右）にY軸')
+                      : t('Y on CH1', 'CH1にY軸')}
                   </label>
                 ))}
               </div>
             )}
           </div>
           <div className="builder-row">
-            <span className="builder-label">Lower</span>
+            <span className="builder-label">{t('Lower', '下部')}</span>
             <Seg
-              label="Lower"
+              label={t('Lower', '下部')}
               value={b.lower}
               onChange={(v) => set('lower', v)}
               options={[
-                ['none', 'Nothing'],
-                ['turret', '1 turret'],
-                ['turret2', '2 turrets'],
-                ['fixed', 'Fixed turret'],
+                ['none', t('Nothing', 'なし')],
+                ['turret', t('1 turret', 'タレット1台')],
+                ['turret2', t('2 turrets', 'タレット2台')],
+                ['fixed', t('Fixed turret', '固定タレット')],
               ]}
             />
             {(b.upper === 'tool-spindle' || b.upper === 'turret2') && b.lower === 'turret' && (
               <Seg
-                label="Lower turret side"
+                label={t('Lower turret side', '下タレットの位置')}
                 value={b.lowerSide}
                 onChange={(v) => set('lowerSide', v)}
                 options={[
-                  ['left', 'Under L spindle'],
-                  ['right', 'Under R spindle'],
+                  ['left', t('Under L spindle', 'L主軸側')],
+                  ['right', t('Under R spindle', 'R主軸側')],
                 ]}
               />
             )}
@@ -322,7 +331,11 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
                       checked={b.lowerY[i]}
                       onChange={(e) => set('lowerY', (i === 0 ? [e.target.checked, b.lowerY[1]] : [b.lowerY[0], e.target.checked]) as [boolean, boolean])}
                     />
-                    Y on {yLowerCount === 2 ? (i === 0 ? 'right turret' : 'left turret') : 'lower turret'}
+                    {yLowerCount === 2
+                      ? i === 0
+                        ? t('Y on right turret', '右のタレットにY軸')
+                        : t('Y on left turret', '左のタレットにY軸')
+                      : t('Y on lower turret', '下タレットにY軸')}
                   </label>
                 ))}
               </div>
@@ -331,25 +344,25 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
           {b.upper === 'turret' && b.lower === 'turret' && (
             <label className="toggle">
               <input type="checkbox" checked={b.flip} onChange={(e) => set('flip', e.target.checked)} />
-              Swap sides: upper turret on the right, lower turret on the left
+              {t('Swap sides: upper turret on the right, lower turret on the left', '左右を入れ替える：上タレットを右、下タレットを左に')}
             </label>
           )}
           <div className="builder-row">
-            <span className="builder-label">Right side</span>
+            <span className="builder-label">{t('Right side', '右側')}</span>
             <Seg
-              label="Right side"
+              label={t('Right side', '右側')}
               value={b.right}
               onChange={(v) => set('right', v)}
               options={[
-                ['opposed', 'Opposed spindle'],
-                ['sub', 'Sub spindle'],
-                ['none', 'Nothing'],
+                ['opposed', t('Opposed spindle', '対向主軸')],
+                ['sub', t('Sub spindle', 'サブ主軸')],
+                ['none', t('Nothing', 'なし')],
               ]}
             />
             {b.right !== 'none' && (
               <label className="toggle">
                 <input type="checkbox" checked={b.x3} onChange={(e) => set('x3', e.target.checked)} />
-                Right spindle moves in X (X3)
+                {t('Right spindle moves in X (X3)', 'R主軸がX方向に動く（X3）')}
               </label>
             )}
           </div>
@@ -357,7 +370,7 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
         {!res ? (
           <div className="q-actions">
             <button className="btn btn-primary" onClick={check}>
-              Check
+              {t('Check', '答え合わせ')}
             </button>
           </div>
         ) : (
@@ -365,18 +378,24 @@ export function BuildQuestion({ target, onDone }: { target: Model; onDone: Done 
             <div className={`feedback ${res.correct ? 'good' : 'bad'}`}>
               {res.correct
                 ? res.viaOption
-                  ? `Matches the ${target.name} with ${res.viaOption.join(', ')}. The standard layout is on the right.`
-                  : `That's the ${target.name}.`
-                : `Not quite. ${fixSentence}`}
+                  ? t(
+                      `Matches the ${target.name} with ${joinList(res.viaOption.map((n) => tr(n)))}. The standard layout is on the right.`,
+                      `${target.name}の${joinList(res.viaOption.map((n) => tr(n)))}と一致します。標準の構成は右の図です。`,
+                    )
+                  : t(`That's the ${target.name}.`, `正解。${target.name}の構成です。`)
+                : t(`Not quite. ${fixSentence}`, `不正解。${fixSentence}`)}
             </div>
             {!res.correct && res.lines.filter((l) => !l.ok).length > 1 && (
               <p className="q-sub" style={{ marginTop: 10 }}>
-                Also check: {res.lines.filter((l) => !l.ok).slice(1).map((l) => l.text.split(':')[0].toLowerCase()).join(', ')}. The answer is drawn on the right.
+                {t(
+                  `Also check: ${joinList(res.lines.filter((l) => !l.ok).slice(1).map((l) => l.label))}. The answer is drawn on the right.`,
+                  `ほかに確認：${joinList(res.lines.filter((l) => !l.ok).slice(1).map((l) => l.label))}。正解は右の図です。`,
+                )}
               </p>
             )}
             <p className="q-sub" style={{ marginTop: 12 }}>
               <Link to={`/model/${target.id}`} target="_blank">
-                Open the {target.name} page ↗
+                {t(`Open the ${target.name} page ↗`, `${target.name}のページを開く ↗`)}
               </Link>
             </p>
           </>
@@ -394,13 +413,13 @@ export function HuntQuestion({ q, onDone }: { q: HuntQ; onDone: Done }) {
   const answer = MODEL_BY_ID[q.answerId];
   const huntWhy = (id: string) => {
     const s = layoutSentence(baseVariant(MODEL_BY_ID[id]));
-    return `${nameOf(id)} doesn't: it has ${s.charAt(0).toLowerCase()}${s.slice(1)}`;
+    return t(`${nameOf(id)} doesn't: it has ${s.charAt(0).toLowerCase()}${s.slice(1)}`, `${nameOf(id)}は該当しません。構成：${s}`);
   };
   return (
     <div className="q-layout">
       <div>
         <div className="q-prompt">{q.prompt}</div>
-        <p className="q-sub">One of these is right.</p>
+        <p className="q-sub">{t('One of these is right.', '正解は1つです。')}</p>
         <div className="options">
           {q.options.map((id) => {
             const state = !picked ? '' : id === q.answerId ? ' correct' : id === picked ? ' wrong' : '';
@@ -425,7 +444,7 @@ export function HuntQuestion({ q, onDone }: { q: HuntQ; onDone: Done }) {
             {picked !== q.answerId && <div style={{ marginBottom: 6 }}>{huntWhy(picked)}</div>}
             {q.explain}
             <div style={{ marginTop: 6 }}>
-              <strong>All correct answers:</strong> {q.allCorrect.map((id) => q.labels[id]).join(', ')}
+              <strong>{t('All correct answers:', '正解の機種：')}</strong> {joinList(q.allCorrect.map((id) => q.labels[id]))}
             </div>
           </div>
         )}
@@ -433,7 +452,7 @@ export function HuntQuestion({ q, onDone }: { q: HuntQ; onDone: Done }) {
       <div>
         {picked && (
           <div className="card diagram-card fade-swap">
-            <MachineDiagram spec={specFromConfig(answer.configs[0])} title={{ name: answer.name, sub: 'Standard layout' }} />
+            <MachineDiagram spec={specFromConfig(answer.configs[0])} title={{ name: answer.name, sub: t('Standard layout', '標準の構成') }} />
           </div>
         )}
       </div>
@@ -448,7 +467,7 @@ function Fix({ good, layout, reasons }: { good: boolean; layout: string; reasons
   return (
     <div className={`feedback ${good ? 'good' : 'bad'}`}>
       <div>
-        <strong>{good ? 'Right. ' : 'This layout: '}</strong>
+        <strong>{good ? t('Right. ', '正解。') : t('This layout: ', 'この構成：')}</strong>
         {layout}
       </div>
       {!good && reasons.length > 0 && (

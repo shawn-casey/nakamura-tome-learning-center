@@ -1,11 +1,12 @@
 import { MODELS, MODEL_BY_ID } from '../data/models';
 import type { Axis, ConcreteRight, ConcreteUnit, Config, Model, Variant } from '../data/types';
+import { L, isJa, t, type T } from '../i18n';
 
 // ---------------------------------------------------------------------------
 // Expand a model's configs into every concrete layout (options on/off).
 // ---------------------------------------------------------------------------
 interface OptionSwitch {
-  note: string;
+  note: T;
   apply: (units: ConcreteUnit[], right: ConcreteRight) => void;
 }
 
@@ -14,7 +15,7 @@ function optionSwitches(config: Config): OptionSwitch[] {
   config.units.forEach((u, i) => {
     (u.optionalAxes ?? []).forEach((ax) => {
       out.push({
-        note: `${ax}${chNum(u.ch)} (op.)`,
+        note: L(`${ax}${chNum(u.ch)} (op.)`, `${ax}${chNum(u.ch)}（op.）`),
         apply: (units) => {
           units[i].axes = sortAxes([...units[i].axes, ax]);
         },
@@ -22,7 +23,7 @@ function optionSwitches(config: Config): OptionSwitch[] {
     });
   });
   if (config.right.x3 === 'op') {
-    out.push({ note: 'X3 on R-spindle (op.)', apply: (_u, r) => void (r.x3 = true) });
+    out.push({ note: L('X3 on R-spindle (op.)', 'R主軸のX3（op.）'), apply: (_u, r) => void (r.x3 = true) });
   }
   return out;
 }
@@ -56,7 +57,7 @@ export function variantsOf(model: Model): Variant[] {
     for (let mask = 0; mask < combos; mask++) {
       const units = baseUnits(config);
       const right = baseRight(config);
-      const notes: string[] = [];
+      const notes: T[] = [];
       switches.forEach((s, i) => {
         if (mask & (1 << i)) {
           s.apply(units, right);
@@ -120,7 +121,7 @@ export const variantSignature = (v: Variant) => signature(v.units, v.right);
 export interface LayoutGroup {
   sig: string;
   representative: Variant; // prefer a standard (non-option) variant
-  matches: { modelId: string; viaOption: boolean; notes: string[] }[];
+  matches: { modelId: string; viaOption: boolean; notes: T[] }[];
 }
 
 let groupCache: LayoutGroup[] | null = null;
@@ -129,7 +130,7 @@ export function layoutGroups(): LayoutGroup[] {
   if (groupCache) return groupCache;
   const map = new Map<string, LayoutGroup>();
   for (const model of MODELS) {
-    const seen = new Map<string, { viaOption: boolean; notes: string[] }>();
+    const seen = new Map<string, { viaOption: boolean; notes: T[] }>();
     for (const v of variantsOf(model)) {
       const sig = variantSignature(v);
       const prev = seen.get(sig);
@@ -190,11 +191,12 @@ export function features(model: Model): Features {
   const lows = base.units.filter((u) => u.tier === 'lower');
   const describe = (us: ConcreteUnit[]) => {
     if (us.length === 0) return '—';
-    if (us.some((u) => u.type === 'tool-spindle')) return 'Tool spindle';
-    if (us.some((u) => u.type === 'b-turret')) return 'B-axis turret';
-    if (us.some((u) => u.type === 'fixed-turret')) return 'Fixed turret';
-    if (us.length > 1) return `${us.length} turrets`;
-    return us[0].slot === 'center' ? 'Turret' : `Turret, ${us[0].slot}`;
+    if (us.some((u) => u.type === 'tool-spindle')) return t('Tool spindle', '工具主軸');
+    if (us.some((u) => u.type === 'b-turret')) return t('B-axis turret', 'B軸旋回タレット');
+    if (us.some((u) => u.type === 'fixed-turret')) return t('Fixed turret', '固定タレット');
+    if (us.length > 1) return t(`${us.length} turrets`, `タレット${us.length}台`);
+    if (us[0].slot === 'center') return t('Turret', 'タレット');
+    return us[0].slot === 'left' ? t('Turret, left', 'タレット（左）') : t('Turret, right', 'タレット（右）');
   };
   const turrets = base.units.filter(isTurret).length;
   const maxTurrets = Math.max(...variantsOf(model).map((v) => v.units.filter(isTurret).length));
@@ -204,7 +206,7 @@ export function features(model: Model): Features {
   return {
     upper: describe(ups),
     lower: lows.length === 0 && model.configs.some((c) => c.units.some((u) => u.tier === 'lower'))
-      ? 'Turret (op.)'
+      ? t('Turret (op.)', 'タレット（op.）')
       : describe(lows),
     turretCount: maxTurrets > turrets ? `${turrets} (op. ${maxTurrets})` : String(turrets),
     toolSpindle,
@@ -231,36 +233,42 @@ export function features(model: Model): Features {
 // ---------------------------------------------------------------------------
 export interface FeatureFilter {
   id: string;
-  label: string;
-  short: string;
+  label: T;
+  short: T;
   test: (m: Model) => Level;
   pred?: (v: Variant) => boolean; // variant-level test, used to name the spec that adds a feature
 }
 
 export const FILTERS: FeatureFilter[] = [
-  { id: 'x3', label: 'X3 on the right spindle', short: 'X3 on R-spindle', test: (m) => features(m).x3, pred: (v) => v.right.x3 },
-  { id: 'b1', label: 'B1 swivel axis', short: 'B1 swivel', test: (m) => features(m).b1 },
-  { id: 'b1-turret', label: 'Swiveling B-axis turret', short: 'B1 turret', test: (m) => (features(m).b1Kind === 'turret' ? 'std' : 'none') },
-  { id: 'tool-spindle', label: 'ATC tool spindle', short: 'Tool spindle', test: (m) => (features(m).toolSpindle ? 'std' : 'none') },
+  { id: 'x3', label: L('X3 on the right spindle', 'R主軸のX3'), short: L('X3 on R-spindle', 'R主軸X3'), test: (m) => features(m).x3, pred: (v) => v.right.x3 },
+  { id: 'b1', label: L('B1 swivel axis', 'B1旋回軸'), short: L('B1 swivel', 'B1旋回'), test: (m) => features(m).b1 },
+  { id: 'b1-turret', label: L('Swiveling B-axis turret', 'B軸旋回タレット'), short: L('B1 turret', 'B1タレット'), test: (m) => (features(m).b1Kind === 'turret' ? 'std' : 'none') },
+  { id: 'tool-spindle', label: L('ATC tool spindle', 'ATC工具主軸'), short: L('Tool spindle', '工具主軸'), test: (m) => (features(m).toolSpindle ? 'std' : 'none') },
   {
     id: 'upper-y',
-    label: 'Y on an upper turret',
-    short: 'Upper Y',
+    label: L('Y on an upper turret', '上タレットにY軸'),
+    short: L('Upper Y', '上Y軸'),
     test: (m) => features(m).upperY,
     pred: (v) => v.units.some((u) => u.tier === 'upper' && isTurret(u) && u.axes.includes('Y')),
   },
   {
     id: 'lower-y',
-    label: 'Y on a lower turret',
-    short: 'Lower Y',
+    label: L('Y on a lower turret', '下タレットにY軸'),
+    short: L('Lower Y', '下Y軸'),
     test: (m) => features(m).lowerY,
     pred: (v) => v.units.some((u) => u.tier === 'lower' && isTurret(u) && u.axes.includes('Y')),
   },
-  { id: 'no-y', label: 'No Y-axis at all', short: 'No Y', test: (m) => (variantsOf(m).every((v) => v.units.every((u) => !u.axes.includes('Y'))) ? 'std' : 'none') },
-  { id: 'sub', label: 'Sub spindle', short: 'Sub spindle', test: (m) => level(m, (v) => v.right.spindle === 'sub') },
-  { id: 'no-turret', label: 'No turret', short: 'No turret', test: (m) => (variantsOf(m)[0].units.some(isTurret) ? 'none' : 'std') },
-  { id: 'tailstock', label: 'Tailstock', short: 'Tailstock', test: (m) => features(m).tailstock },
-  { id: 'mirror', label: 'Upper turret on the right, lower on the left', short: 'Upper turret right', test: (m) => features(m).mirror, pred: (v) => orientation(v.units) === 'mirror' },
+  { id: 'no-y', label: L('No Y-axis at all', 'Y軸がまったくない'), short: L('No Y', 'Y軸なし'), test: (m) => (variantsOf(m).every((v) => v.units.every((u) => !u.axes.includes('Y'))) ? 'std' : 'none') },
+  { id: 'sub', label: L('Sub spindle', 'サブ主軸'), short: L('Sub spindle', 'サブ主軸'), test: (m) => level(m, (v) => v.right.spindle === 'sub') },
+  { id: 'no-turret', label: L('No turret', 'タレットなし'), short: L('No turret', 'タレットなし'), test: (m) => (variantsOf(m)[0].units.some(isTurret) ? 'none' : 'std') },
+  { id: 'tailstock', label: L('Tailstock', 'テールストック'), short: L('Tailstock', 'テールストック'), test: (m) => features(m).tailstock },
+  {
+    id: 'mirror',
+    label: L('Upper turret on the right, lower on the left', '上タレットが右、下タレットが左'),
+    short: L('Upper turret right', '上タレット右'),
+    test: (m) => features(m).mirror,
+    pred: (v) => orientation(v.units) === 'mirror',
+  },
 ];
 
 /** Name to show for a machine in a feature answer: the spec's own name (NT-Flex+) when only that spec has it. */
@@ -327,6 +335,13 @@ export function pick<T>(arr: T[]): T {
 }
 
 export function describeUnit(u: ConcreteUnit): string {
+  if (isJa()) {
+    const side = u.slot === 'left' ? '（左）' : u.slot === 'right' ? '（右）' : '';
+    if (u.type === 'tool-spindle') return '工具主軸（上部）';
+    if (u.type === 'b-turret') return 'B軸旋回タレット（上部）';
+    if (u.type === 'fixed-turret') return '固定下タレット（割出しのみ）';
+    return `${u.tier === 'upper' ? '上' : '下'}タレット${side}`;
+  }
   const where =
     u.tier === 'upper'
       ? u.slot === 'left'

@@ -5,28 +5,31 @@ import MachineDiagram, { specFromConfig, specFromVariant } from '../../component
 import { MODEL_BY_ID } from '../../data/models';
 import { ROUND, buildTargets, huntQuestions, layoutQuestions } from '../../lib/quiz';
 import { getBest, saveBest } from '../../lib/storage';
-import { MODES, type ModeInfo } from './modes';
+import { modes, type ModeInfo } from './modes';
+import { joinList, t } from '../../i18n';
 import { BuildQuestion, HuntQuestion, PickQuestion, TypeQuestion, type Result } from './Questions';
 
 export function PracticeHub() {
   return (
     <div className="wrap">
       <div className="page-head">
-        <h1>Practice</h1>
+        <h1>{t('Practice', '練習問題')}</h1>
         <p className="lead">
-          Ten questions a round. The layouts come straight from the lineup data, so every round is different. Scores stay in this
-          browser only.
+          {t(
+            'Ten questions a round. The layouts come straight from the lineup data, so every round is different. Scores stay in this browser only.',
+            '1回10問。問題は機種データから毎回作られるので、出題は毎回変わります。スコアはこのブラウザにだけ保存されます。',
+          )}
         </p>
       </div>
       <div className="mode-grid" style={{ marginBottom: 72 }}>
-        {MODES.map((m) => {
+        {modes().map((m) => {
           const best = getBest(m.id);
           return (
             <Link key={m.id} to={`/practice/${m.id}`} className="card card-link mode-card">
               <div>
                 <h3>{m.title}</h3>
                 <p>{m.blurb}</p>
-                <div className="best">{best === null ? 'Not played yet' : `Best score ${Math.round(best * 100)}%`}</div>
+                <div className="best">{best === null ? t('Not played yet', '未挑戦') : t(`Best score ${Math.round(best * 100)}%`, `ベストスコア ${Math.round(best * 100)}%`)}</div>
               </div>
               <div className="mode-icon">
                 <MachineDiagram spec={specFromConfig(MODEL_BY_ID[m.icon].configs[0])} variant="mini" label="" />
@@ -41,14 +44,14 @@ export function PracticeHub() {
 
 export function PracticeSession() {
   const { mode } = useParams();
-  const info = MODES.find((m) => m.id === mode);
+  const info = modes().find((m) => m.id === mode);
   const [round, setRound] = useState(0);
   if (!info) {
     return (
       <div className="wrap section">
-        <h1>Unknown mode</h1>
+        <h1>{t('Unknown mode', 'このモードはありません')}</h1>
         <p className="lead" style={{ marginTop: 12 }}>
-          <Link to="/practice">Back to practice</Link>
+          <Link to="/practice">{t('Back to practice', '練習問題に戻る')}</Link>
         </p>
       </div>
     );
@@ -69,7 +72,7 @@ function makeItems(mode: ModeInfo['id']): Item[] {
       key: `${i}`,
       render: (done) => (mode === 'pick' ? <PickQuestion q={q} onDone={done} /> : <TypeQuestion q={q} onDone={done} />),
       thumb: <MachineDiagram spec={specFromVariant(q.group.representative)} variant="mini" label="" />,
-      label: q.group.matches.map((m) => MODEL_BY_ID[m.modelId].name).join(', '),
+      label: joinList(q.group.matches.map((m) => MODEL_BY_ID[m.modelId].name)),
     }));
   }
   if (mode === 'build') {
@@ -115,14 +118,18 @@ function Session({ info, onAgain }: { info: ModeInfo; onAgain: () => void }) {
             <small>%</small>
           </div>
           <p className="lead" style={{ margin: '8px auto 0' }}>
-            {pct >= 90 ? 'You know these layouts.' : pct >= 60 ? 'Close. Read the fixes below, then go again.' : 'Read the fixes below. Each model page shows the full layout.'}
+            {pct >= 90
+              ? t('You know these layouts.', 'これらの構成はしっかり身に付いています。')
+              : pct >= 60
+                ? t('Close. Read the fixes below, then go again.', 'あと少し。下の解説を読んで、もう一度挑戦しましょう。')
+                : t('Read the fixes below. Each model page shows the full layout.', '下の解説を読みましょう。各機種のページで構成全体を確認できます。')}
           </p>
           <div className="btn-row" style={{ justifyContent: 'center', marginTop: 24 }}>
             <button className="btn btn-primary" onClick={onAgain}>
-              Play again
+              {t('Play again', 'もう一度')}
             </button>
             <Link to="/practice" className="btn btn-secondary">
-              All modes
+              {t('All modes', 'モード一覧')}
             </Link>
           </div>
         </div>
@@ -134,8 +141,8 @@ function Session({ info, onAgain }: { info: ModeInfo; onAgain: () => void }) {
               <div key={it.key} className="card review-row">
                 {it.thumb}
                 <div>
-                  <div style={{ fontWeight: 600 }}>{info.id === 'hunt' ? it.label : `Answer: ${r.summary}`}</div>
-                  {info.id === 'hunt' && <div className="muted">Answer: {r.summary}</div>}
+                  <div style={{ fontWeight: 600 }}>{info.id === 'hunt' ? it.label : t(`Answer: ${r.summary}`, `正解：${r.summary}`)}</div>
+                  {info.id === 'hunt' && <div className="muted">{t('Answer: ', '正解：')}{r.summary}</div>}
                   {!good && r.fix && <div className="review-fix">{r.fix}</div>}
                 </div>
                 <div className={`mark tabular ${good ? 'good' : 'bad'}`}>{good ? <IconCheck size={22} /> : `${Math.round(r.score * 100)}%`}</div>
@@ -152,13 +159,13 @@ function Session({ info, onAgain }: { info: ModeInfo; onAgain: () => void }) {
       <div className="session-top">
         <Link to="/practice" className="btn btn-sm btn-secondary">
           <IconPrev />
-          All modes
+          {t('All modes', 'モード一覧')}
         </Link>
         <div className="progress" aria-hidden>
           <span style={{ width: `${(i / items.length) * 100}%` }} />
         </div>
         <div className="session-count tabular">
-          {info.title}: {i + 1} of {items.length}
+          {t(`${info.title}: ${i + 1} of ${items.length}`, `${info.title}：${i + 1}／${items.length}問`)}
         </div>
       </div>
       <div key={items[i].key} className="fade-swap">
@@ -167,7 +174,7 @@ function Session({ info, onAgain }: { info: ModeInfo; onAgain: () => void }) {
       {current && (
         <div className="q-actions" style={{ justifyContent: 'flex-end' }}>
           <button className="btn btn-primary" onClick={next} autoFocus>
-            {i + 1 >= items.length ? 'See results' : 'Next question'}
+            {i + 1 >= items.length ? t('See results', '結果を見る') : t('Next question', '次の問題')}
             {i + 1 < items.length && <IconNext />}
           </button>
         </div>

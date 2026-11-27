@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { Axis, Channel, Config, ConcreteRight, ConcreteUnit, Slot, Tier, UnitType, Variant } from '../data/types';
 import { chNum, sortAxes } from '../lib/layout';
+import { isJa, t } from '../i18n';
 
 // ---------------------------------------------------------------------------
 // Drawing spec: what to draw, independent of where it came from.
@@ -219,7 +220,7 @@ export default function MachineDiagram({
               </g>
             ))}
             <text x="0" y="40" className="md-key-note">
-              dashed = option
+              {t('dashed = option', '破線＝オプション')}
             </text>
           </g>
           {title && (
@@ -230,13 +231,13 @@ export default function MachineDiagram({
                 {title.name}
               </text>
               <text x="10" y="47" className="md-tb-sub">
-                {truncate((title.sub ?? '').toUpperCase(), 36)}
+                {truncate((title.sub ?? '').toUpperCase(), isJa() ? 19 : 36)}
               </text>
               <text x="277" y="23" className="md-tb-small" textAnchor="middle">
-                VIEW
+                {t('VIEW', '投影')}
               </text>
               <text x="277" y="45" className="md-tb-small md-tb-strong" textAnchor="middle">
-                FRONT
+                {t('FRONT', '正面図')}
               </text>
             </g>
           )}
@@ -354,7 +355,7 @@ function RightSide({
                   <Chuck uid={uid} x0={108} r={46} depth={30} openR={20} />
                 </g>
                 <text x="735" y={CL + 7} className="md-spindle-label md-spindle-label--sm">
-                  SUB
+                  {t('SUB', 'サブ')}
                 </text>
               </>
             )}
@@ -374,7 +375,7 @@ function RightSide({
           )}
           {!mini && spec.tailstock === 'op' && (
             <text x="739" y={CL + 92} className="md-opt-tag" textAnchor="middle">
-              TAILSTOCK (OP.)
+              {t('TAILSTOCK (OP.)', 'テールストック op.')}
             </text>
           )}
         </g>
@@ -445,10 +446,10 @@ function UnitDrawing({
         {!mini && (
           <>
             <text x={ix} y={iy + 38} className="md-opt-tag" textAnchor="middle">
-              FIXED
+              {t('FIXED', '固定')}
             </text>
             <text x={ix} y={iy + 52} className="md-opt-tag" textAnchor="middle">
-              INDEX ONLY
+              {t('INDEX ONLY', '割出しのみ')}
             </text>
           </>
         )}
@@ -773,6 +774,30 @@ function truncate(s: string, n: number) {
 // Text description for screen readers and alt text
 // ---------------------------------------------------------------------------
 export function describeSpec(spec: DrawSpec, name?: string): string {
+  if (isJa()) {
+    const parts = spec.units.map((u) => {
+      const what =
+        u.type === 'tool-spindle'
+          ? 'B軸工具主軸'
+          : u.type === 'b-turret'
+            ? 'B軸旋回タレット'
+            : u.type === 'fixed-turret'
+              ? '固定タレット（割出しのみ、軸移動なし）'
+              : 'タレット';
+      const where = `${u.tier === 'upper' ? '上' : '下'}${u.slot === 'left' ? '左' : u.slot === 'right' ? '右' : ''}`;
+      const axes = u.axes.length ? `、軸：${u.axes.join('・')}${u.optAxes.length ? `（${u.optAxes.join('・')}はオプション）` : ''}` : '';
+      return `${where}の${what}${u.ch ? `（${u.ch}）` : ''}${axes}`;
+    });
+    const right =
+      spec.right.spindle === 'opposed'
+        ? `対向R主軸${spec.right.x3 ? '（X3付き）' : ''}`
+        : spec.right.spindle === 'sub'
+          ? `サブ主軸${spec.right.x3 ? '（X3付き）' : ''}`
+          : spec.right.tailstock
+            ? 'テールストック'
+            : 'R主軸なし';
+    return `${name ? name + '：' : ''}${parts.join('。')}。${right}。`;
+  }
   const parts = spec.units.map((u) => {
     const what =
       u.type === 'tool-spindle'

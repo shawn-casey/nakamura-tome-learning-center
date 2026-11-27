@@ -2,6 +2,12 @@
 
 A local web app for learning the Nakamura-Tome lineup by layout: turrets, control channels and axes for the 31 machines currently on nakamura-tome.com. No login, no backend.
 
+## Languages
+
+The app opens in **Japanese**; the 日本語 | English switch at the top right changes it, and the choice is remembered in that browser. A link can force a language: add `?lang=en` or `?lang=ja` before the `#` (for example `https://nakamura-tome-learning-center.vercel.app/?lang=en#/lineup`).
+
+Every piece of text is written in both languages next to each other: `L('English', '日本語')` in `src/data/` and `src/lib/`, `t('English', '日本語')` in the pages (`src/i18n.ts`). A test fails if any data text is missing its Japanese. The Japanese follows Nakamura-Tome's own wording (Options Guide Ver.4.0 JP and Japanese press releases): 上タレット／下タレット, L主軸／R主軸, 工具主軸, サブ主軸, 系統 for CH, パーツキャッチャ, タレットハンド, 工具主軸ハンド, 残材排出, テールストック, ノック式, and "op." as in the catalogs.
+
 ## Run it
 
 **On a Mac, double-click `Start Learning Center.command`.** The first time it installs dependencies (about a minute), then it opens http://localhost:5173 in your browser. Leave its Terminal window open while you use the app; close it to stop. If macOS says it can't open the file, right-click it → Open → Open.

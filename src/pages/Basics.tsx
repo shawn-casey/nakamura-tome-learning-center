@@ -5,6 +5,7 @@ import QuickCheck, { type QuickCheckProps } from '../components/QuickCheck';
 import { IconCheck, IconNext, IconPrev } from '../components/icons';
 import { MODEL_BY_ID } from '../data/models';
 import { getLessonDone, markLesson } from '../lib/storage';
+import { t } from '../i18n';
 
 interface Step {
   title: string;
@@ -22,32 +23,41 @@ const X = <span className="ax ax-x">X</span>;
 const Y = <span className="ax ax-y">Y</span>;
 const Z = <span className="ax ax-z">Z</span>;
 
-const STEPS: Step[] = [
+const steps = (): Step[] => [
   {
-    title: 'It’s a front view',
+    title: t('It’s a front view', '図は正面図'),
     model: 'wt-100v',
     focus: ['spindles'],
-    body: (
+    body: t(
       <>
         <p>
           Every drawing looks at the machine from the front. The left spindle (L) is the main
           spindle. Most machines also have an opposed right spindle (R) that takes the part for back-side work.
         </p>
         <p>The dash-dot line through both chucks is the spindle centerline. Everything cuts toward that line.</p>
-      </>
+      </>,
+      <>
+        <p>
+          どの図も機械を正面から見たものです。左の主軸（L）がメイン主軸。多くの機種には、ワークを受け取って背面加工を行う対向の右主軸（R）もあります。
+        </p>
+        <p>両方のチャックを通る一点鎖線が主軸中心線です。工具はすべてこの線に向かって加工します。</p>
+      </>,
     ),
     check: {
-      question: 'Which spindle is the main spindle?',
-      options: ['Left (L)', 'Right (R)'],
+      question: t('Which spindle is the main spindle?', 'メイン主軸はどちら？'),
+      options: t(['Left (L)', 'Right (R)'], ['左（L）', '右（R）']),
       answer: 0,
-      explain: 'The left spindle does the first operation. The right spindle picks the part up for the back side.',
+      explain: t(
+        'The left spindle does the first operation. The right spindle picks the part up for the back side.',
+        '第1工程はL主軸で加工します。R主軸はワークを受け取って背面側を加工します。',
+      ),
     },
   },
   {
-    title: 'Turrets are channels',
+    title: t('Turrets are channels', 'タレットは系統ごとに動く'),
     model: 'nty3-150v',
     focus: ['units'],
-    body: (
+    body: t(
       <>
         <p>
           A turret is drawn as the tall turret head with its tool stations, a short neck, and the housing box. The tool at the
@@ -57,17 +67,25 @@ const STEPS: Step[] = [
           Each unit runs on its own control channel: <strong>CH1</strong>, <strong>CH2</strong>, <strong>CH3</strong>. On the
           three-turret NTY³, CH1 and CH2 are on top and CH3 is underneath. On tool-spindle (ATC) machines the tool spindle is CH1.
         </p>
-      </>
+      </>,
+      <>
+        <p>
+          タレットは、工具ステーションの付いた縦長のタレットヘッド、短い首部、本体ボックスで描きます。ヘッドの先の工具は中心線を向いています。
+        </p>
+        <p>
+          各ユニットはそれぞれの制御系統で動きます（<strong>CH1</strong>、<strong>CH2</strong>、<strong>CH3</strong>＝第1〜第3系統）。3タレットのNTY³では、CH1とCH2が上、CH3が下。工具主軸（ATC）機では工具主軸がCH1です。
+        </p>
+      </>,
     ),
     check: {
-      question: 'How many channels does this machine have?',
+      question: t('How many channels does this machine have?', 'この機械の系統はいくつ？'),
       options: ['2', '3', '4'],
       answer: 1,
-      explain: 'CH1 and CH2 on top, CH3 below. Three turrets, three channels.',
+      explain: t('CH1 and CH2 on top, CH3 below. Three turrets, three channels.', 'CH1とCH2が上、CH3が下。3タレットで3系統です。'),
     },
   },
   {
-    title: 'X, Z and Y',
+    title: t('X, Z and Y', 'X軸・Z軸・Y軸'),
     model: 'wy-150v',
     focus: ['CH1'],
     motion: 'CH1.X',
@@ -76,7 +94,7 @@ const STEPS: Step[] = [
       { label: <span className="ax ax-z">Z1</span>, focus: ['CH1.Z'], motion: 'CH1.Z' },
       { label: <span className="ax ax-y">Y1</span>, focus: ['CH1.Y'], motion: 'CH1.Y' },
     ],
-    body: (
+    body: t(
       <>
         <p>
           {X} moves the tool toward or away from the centerline, so it sets the diameter. {Z} moves along the centerline. {Y} moves the
@@ -86,35 +104,52 @@ const STEPS: Step[] = [
           The colors stay the same everywhere in this app: {X} red, {Y} green, {Z} blue, and orange for <span className="ax ax-b">B</span>{' '}
           (rotation). The number after the letter is the channel: X1 belongs to CH1.
         </p>
-      </>
+      </>,
+      <>
+        <p>
+          {X}は工具を中心線に近づけたり離したりする軸で、径を決めます。{Z}は中心線に沿って動きます。{Y}はXとZの両方に直交して工具を中心からずらす軸で、タレットで平面、溝、偏心穴などのミーリング加工ができます。
+        </p>
+        <p>
+          色の割り当てはサイト全体で共通です：{X}は赤、{Y}は緑、{Z}は青、<span className="ax ax-b">B</span>（回転軸）はオレンジ。文字の後の数字は系統番号で、X1はCH1の軸です。
+        </p>
+      </>,
     ),
   },
   {
-    title: 'Star or cross',
+    title: t('Star or cross', '星形と十字'),
     model: 'wt-100v',
     focus: ['CH1', 'CH2'],
-    body: (
+    body: t(
       <>
         <p>
           A three-arrow <strong>star</strong> next to a turret means it has {X}, {Y} and {Z}. A <strong>cross</strong> means {X} and{' '}
           {Z} only.
         </p>
         <p>Here the upper turret has the star and the lower turret has the cross. That is the WT layout: Y on the top turret only.</p>
-      </>
+      </>,
+      <>
+        <p>
+          タレットの横に3方向の矢印（<strong>星形</strong>）があれば、{X}・{Y}・{Z}の3軸。<strong>十字</strong>なら{X}と{Z}だけです。
+        </p>
+        <p>この図では上タレットが星形、下タレットが十字。これがWTの構成で、Y軸は上タレットだけです。</p>
+      </>,
     ),
     check: {
-      question: 'Which turret on this machine has a Y-axis?',
-      options: ['Upper (CH1)', 'Lower (CH2)', 'Both'],
+      question: t('Which turret on this machine has a Y-axis?', 'この機械でY軸があるタレットはどれ？'),
+      options: t(['Upper (CH1)', 'Lower (CH2)', 'Both'], ['上（CH1）', '下（CH2）', '両方']),
       answer: 0,
-      explain: 'WT = Y on the Top turret. A WY machine would have the star on both turrets.',
+      explain: t(
+        'WT = Y on the Top turret. A WY machine would have the star on both turrets.',
+        'WT＝Y軸は上（Top）タレット。WYなら両方のタレットが星形になります。',
+      ),
     },
   },
   {
-    title: 'Which side',
+    title: t('Which side', '左右の配置'),
     model: 'wy-150v',
     focus: ['CH1', 'CH2'],
-    alt: { label: 'Compare with the WT-100V', model: 'wt-100v', focus: ['CH1', 'CH2'] },
-    body: (
+    alt: { label: t('Compare with the WT-100V', 'WT-100Vと比べる'), model: 'wt-100v', focus: ['CH1', 'CH2'] },
+    body: t(
       <>
         <p>
           Each turret mostly works on one spindle, so the side matters. WT machines and the WY-250L put the upper turret on the
@@ -125,58 +160,78 @@ const STEPS: Step[] = [
           the NTY³-100V and 150V have the lower turret on the left, the NTY³-250 on the right. On ATC machines the catalog badge
           says it: TL or TR.
         </p>
-      </>
+      </>,
+      <>
+        <p>
+          各タレットは主に片方の主軸を加工するため、左右の配置に意味があります。WTとWY-250Lは、上タレットが左、下タレットが右です。
+        </p>
+        <p>
+          WY-100VとWY-150Vはその逆で、上タレットが右、下タレットが左。3タレット機も同様に、NTY³-100Vと150Vは下タレットが左、NTY³-250は右です。ATC機ではカタログの表記（TLまたはTR）で分かります。
+        </p>
+      </>,
     ),
     check: {
-      question: 'On the WY-150V, which spindle does the lower turret work on?',
-      options: ['Left (L)', 'Right (R)'],
+      question: t('On the WY-150V, which spindle does the lower turret work on?', 'WY-150Vの下タレットが加工するのはどちらの主軸？'),
+      options: t(['Left (L)', 'Right (R)'], ['左（L）', '右（R）']),
       answer: 0,
-      explain: 'Lower turret on the left, upper turret on the right. It is the opposite of a WT.',
+      explain: t('Lower turret on the left, upper turret on the right. It is the opposite of a WT.', '下タレットが左、上タレットが右。WTとは逆です。'),
     },
   },
   {
-    title: 'B1: the swivel',
+    title: t('B1: the swivel', 'B1：旋回軸'),
     model: 'jx-200',
     focus: ['CH1.B1'],
     motion: 'B1',
-    alt: { label: 'Show the NTJ-100 instead', model: 'ntj-100', focus: ['CH1.B1'], motion: 'B1' },
-    body: (
+    alt: { label: t('Show the NTJ-100 instead', 'NTJ-100で見る'), model: 'ntj-100', focus: ['CH1.B1'], motion: 'B1' },
+    body: t(
       <>
         <p>
           <span className="ax ax-b">B1</span> is a rotary axis, always at the top middle. On the tool-spindle machines (JX, MX, RX,
           NTRX) the tool spindle swivels on B1, so one tool can cut at any angle.
         </p>
         <p>On the NTJ-100 and Super NTJ the whole upper turret swivels instead. Those are the only turrets with B1.</p>
-      </>
+      </>,
+      <>
+        <p>
+          <span className="ax ax-b">B1</span>は回転軸で、常に上部中央にあります。工具主軸機（JX、MX、RX、NTRX）では工具主軸がB1軸で旋回するため、1本の工具でさまざまな角度の加工ができます。
+        </p>
+        <p>NTJ-100とSuper NTJでは、代わりに上タレット全体が旋回します。B1軸を持つタレットはこの2機種だけです。</p>
+      </>,
     ),
     check: {
-      question: 'On the NTJ-100, what swivels on B1?',
-      options: ['A tool spindle', 'The upper turret', 'The right spindle'],
+      question: t('On the NTJ-100, what swivels on B1?', 'NTJ-100でB1軸で旋回するのは？'),
+      options: t(['A tool spindle', 'The upper turret', 'The right spindle'], ['工具主軸', '上タレット', 'R主軸']),
       answer: 1,
-      explain: 'NTJ = the turret that tilts. There is no ATC tool spindle on the NTJ.',
+      explain: t('NTJ = the turret that tilts. There is no ATC tool spindle on the NTJ.', 'NTJ＝傾くタレット。NTJにATC工具主軸はありません。'),
     },
   },
   {
-    title: 'B2: the right spindle travels',
+    title: t('B2: the right spindle travels', 'B2：R主軸の移動'),
     model: 'wy-150v',
     focus: ['B2'],
     motion: 'B2',
-    body: (
+    body: t(
       <>
         <p>
           The right spindle slides along Z to meet the left spindle and take the part. The General Catalog calls this travel{' '}
           <span className="ax ax-z">B2</span> (“B2-axis slide travel”).
         </p>
         <p>Other sheets name the same movement differently: “B” on some spec sheets and on the SC sub spindle, and “RZ” on the TW-30.</p>
-      </>
+      </>,
+      <>
+        <p>
+          R主軸はZ方向に移動してL主軸に近づき、ワークを受け取ります。総合カタログではこの移動を<span className="ax ax-z">B2</span>軸と呼びます。
+        </p>
+        <p>同じ動きでも資料によって呼び方が違い、一部の仕様書やSCのサブ主軸では「B」、TW-30では「RZ」です。</p>
+      </>,
     ),
   },
   {
-    title: 'X3: the right spindle moves in X',
+    title: t('X3: the right spindle moves in X', 'X3：R主軸がX方向に動く'),
     model: 'jx-50',
     focus: ['X3'],
     motion: 'X3',
-    body: (
+    body: t(
       <>
         <p>
           On three machines the right spindle can also move in X: <strong>JX-50</strong>, <strong>SC-100X²</strong> and{' '}
@@ -186,32 +241,45 @@ const STEPS: Step[] = [
           It lets the right spindle line up with a tool on its own while another tool keeps cutting on the left. Nakamura calls that
           superimposed machining.
         </p>
-      </>
+      </>,
+      <>
+        <p>
+          R主軸がX方向にも動ける機種が3つあります：<strong>JX-50</strong>、<strong>SC-100X²</strong>、<strong>NT-Flex+</strong>。この軸が<span className="ax ax-x">X3</span>です。
+        </p>
+        <p>L側で別の工具が加工を続けている間に、R主軸が自分で工具に位置を合わせられるので、左右の主軸で干渉なく同時に加工できます。</p>
+      </>,
     ),
     check: {
-      question: 'Which of these has X3 on the right spindle?',
+      question: t('Which of these has X3 on the right spindle?', 'R主軸にX3があるのはどれ？'),
       options: ['WY-150V', 'JX-50', 'NTJ-100'],
       answer: 1,
-      explain: 'JX-50, SC-100X² and NT-Flex+ are the three X3 machines.',
+      explain: t('JX-50, SC-100X² and NT-Flex+ are the three X3 machines.', 'X3を持つのはJX-50、SC-100X²、NT-Flex+の3機種です。'),
     },
   },
   {
-    title: 'Numbers follow channels',
+    title: t('Numbers follow channels', '軸番号は系統番号'),
     model: 'nty3-150v',
     focus: ['CH3'],
-    body: (
+    body: t(
       <>
         <p>
           An axis number belongs to its channel, so <span className="ax ax-x">X3</span> doesn’t always mean the right spindle. On the
           NTY³ the third turret’s axes are X3, Y3 and Z3. On the JX-250W the optional left lower turret uses X3/Y3/Z3 too.
         </p>
         <p>When in doubt, read the axis list of the exact machine. Every model page in the lineup has one.</p>
-      </>
+      </>,
+      <>
+        <p>
+          軸の番号は系統に属するため、<span className="ax ax-x">X3</span>が常にR主軸を指すとは限りません。NTY³では3台目のタレットの軸がX3・Y3・Z3。JX-250Wのオプションの左の下タレットもX3/Y3/Z3を使います。
+        </p>
+        <p>迷ったら、その機種の軸一覧を確認しましょう。機種一覧の各機種ページに載っています。</p>
+      </>,
     ),
   },
 ];
 
 export default function Basics() {
+  const [STEPS] = useState(steps);
   const [n, setN] = useState(0);
   const [done, setDone] = useState<number[]>(() => getLessonDone());
   const [play, setPlay] = useState<number | null>(null);
@@ -238,11 +306,11 @@ export default function Basics() {
   return (
     <div className="wrap" style={{ paddingBottom: 72 }}>
       <div className="page-head">
-        <h1>How to read a layout</h1>
-        <p className="lead">Nine short steps, with the same drawings and colors as the rest of the app.</p>
+        <h1>{t('How to read a layout', '構成図の読み方')}</h1>
+        <p className="lead">{t('Nine short steps, with the same drawings and colors as the rest of the app.', '9つの短いステップで、このサイト共通の図と色の決まりを覚えます。')}</p>
       </div>
       <div className="lesson">
-        <ol className="lesson-steps" aria-label="Steps">
+        <ol className="lesson-steps" aria-label={t('Steps', 'ステップ')}>
           {STEPS.map((s, i) => (
             <li key={s.title} className={done.includes(i) ? 'done' : ''}>
               <button aria-current={i === n ? 'step' : undefined} onClick={() => go(i)}>
@@ -271,7 +339,7 @@ export default function Basics() {
                   <div className="legend">
                     {step.play.map((pl, i) => (
                       <button key={i} className="legend-chip" aria-pressed={play === i} onClick={() => setPlay(play === i ? null : i)}>
-                        Move {pl.label}
+                        {t(<>Move {pl.label}</>, <>{pl.label}を動かす</>)}
                       </button>
                     ))}
                   </div>
@@ -279,7 +347,7 @@ export default function Basics() {
                 {step.alt && (
                   <div className="legend">
                     <button className="legend-chip" aria-pressed={useAlt} onClick={() => setUseAlt((a) => !a)}>
-                      {useAlt ? `Back to ${MODEL_BY_ID[step.model].name}` : step.alt.label}
+                      {useAlt ? t(`Back to ${MODEL_BY_ID[step.model].name}`, `${MODEL_BY_ID[step.model].name}に戻る`) : step.alt.label}
                     </button>
                   </div>
                 )}
@@ -292,11 +360,11 @@ export default function Basics() {
               <div className="lesson-nav">
                 <button className="btn btn-secondary" disabled={n === 0} onClick={() => go(n - 1)}>
                   <IconPrev />
-                  Back
+                  {t('Back', '戻る')}
                 </button>
                 {n < STEPS.length - 1 ? (
                   <button className="btn btn-primary" onClick={() => go(n + 1)}>
-                    Next step
+                    {t('Next step', '次へ')}
                     <IconNext />
                   </button>
                 ) : (
@@ -307,7 +375,7 @@ export default function Basics() {
                       markLesson(n);
                     }}
                   >
-                    Start practicing
+                    {t('Start practicing', '練習問題を始める')}
                   </Link>
                 )}
               </div>

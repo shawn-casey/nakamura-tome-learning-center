@@ -5,17 +5,18 @@ import { MODELS } from '../data/models';
 import { FAMILIES, SERIES } from '../data/series';
 import type { FamilyId, Model } from '../data/types';
 import { FILTERS, FILTER_BY_ID, features, normalizeName } from '../lib/layout';
+import { L, t, tr } from '../i18n';
 
 const MATRIX_COLS = [
-  { id: 'upper', label: 'Upper', filters: ['tool-spindle', 'b1-turret'] },
-  { id: 'lower', label: 'Lower', filters: [] },
-  { id: 'upperY', label: 'Upper Y', filters: ['upper-y'] },
-  { id: 'lowerY', label: 'Lower Y', filters: ['lower-y'] },
-  { id: 'b1', label: 'B1', filters: ['b1', 'b1-turret', 'tool-spindle'] },
-  { id: 'r', label: 'R-spindle (B2)', filters: ['sub'] },
-  { id: 'x3', label: 'X3', filters: ['x3'] },
-  { id: 'ts', label: 'Tailstock', filters: ['tailstock'] },
-  { id: 'pc', label: 'Upper turret right', filters: ['mirror'] },
+  { id: 'upper', label: L('Upper', '上部'), filters: ['tool-spindle', 'b1-turret'] },
+  { id: 'lower', label: L('Lower', '下部'), filters: [] },
+  { id: 'upperY', label: L('Upper Y', '上Y軸'), filters: ['upper-y'] },
+  { id: 'lowerY', label: L('Lower Y', '下Y軸'), filters: ['lower-y'] },
+  { id: 'b1', label: L('B1', 'B1'), filters: ['b1', 'b1-turret', 'tool-spindle'] },
+  { id: 'r', label: L('R-spindle (B2)', 'R主軸（B2）'), filters: ['sub'] },
+  { id: 'x3', label: L('X3', 'X3'), filters: ['x3'] },
+  { id: 'ts', label: L('Tailstock', 'テールストック'), filters: ['tailstock'] },
+  { id: 'pc', label: L('Upper turret right', '上タレット右'), filters: ['mirror'] },
 ];
 
 export default function Lineup() {
@@ -53,22 +54,24 @@ export default function Lineup() {
   return (
     <div className="wrap">
       <div className="page-head">
-        <h1>Lineup</h1>
+        <h1>{t('Lineup', '機種一覧')}</h1>
         <p className="lead">
-          All {MODELS.length} machines, grouped by family and series. Filter by feature to answer questions like “which ones have
-          X3?”, or switch to the matrix to compare everything at once.
+          {t(
+            `All ${MODELS.length} machines, grouped by family and series. Filter by feature to answer questions like “which ones have X3?”, or switch to the matrix to compare everything at once.`,
+            `現行${MODELS.length}機種を、タイプとシリーズごとに並べています。「X3があるのは？」といった疑問は特徴で絞り込み、まとめて比べるときは一覧表に切り替えます。`,
+          )}
         </p>
       </div>
 
       <div className="card toolbar">
         <div className="toolbar-row">
-          <div className="seg" role="group" aria-label="Family">
+          <div className="seg" role="group" aria-label={t('Family', 'タイプ')}>
             <button aria-pressed={!family} onClick={() => update({ family: null })}>
-              All
+              {t('All', 'すべて')}
             </button>
             {FAMILIES.map((f) => (
               <button key={f.id} aria-pressed={family === f.id} onClick={() => update({ family: f.id })}>
-                {f.name}
+                {tr(f.name)}
               </button>
             ))}
           </div>
@@ -76,59 +79,63 @@ export default function Lineup() {
             <input
               className="search"
               type="search"
-              placeholder="Search a model…"
+              placeholder={t('Search a model…', '機種名で検索…')}
               value={q}
               onChange={(e) => update({ q: e.target.value || null })}
-              aria-label="Search models"
+              aria-label={t('Search models', '機種を検索')}
             />
-            <div className="seg" role="group" aria-label="View">
+            <div className="seg" role="group" aria-label={t('View', '表示')}>
               <button aria-pressed={view === 'cards'} onClick={() => update({ view: null })}>
-                Cards
+                {t('Cards', 'カード')}
               </button>
               <button aria-pressed={view === 'matrix'} onClick={() => update({ view: 'matrix' })}>
-                Matrix
+                {t('Matrix', '一覧表')}
               </button>
             </div>
           </div>
         </div>
         <div className="toolbar-row">
-          <div className="chips" role="group" aria-label="Feature filters">
+          <div className="chips" role="group" aria-label={t('Feature filters', '特徴で絞り込み')}>
             {FILTERS.map((f) => {
               const n = MODELS.filter((m) => passes(m, f.id) && f.test(m) !== 'none').length;
               return (
-                <button key={f.id} className="chip" aria-pressed={active.includes(f.id)} onClick={() => toggleFilter(f.id)} title={f.label}>
-                  {f.short}
+                <button key={f.id} className="chip" aria-pressed={active.includes(f.id)} onClick={() => toggleFilter(f.id)} title={tr(f.label)}>
+                  {tr(f.short)}
                   <span className="count">{n}</span>
                 </button>
               );
             })}
           </div>
           <div className="result-line">
-            {shown.length} of {MODELS.length} shown
+            {t(`${shown.length} of ${MODELS.length} shown`, `${MODELS.length}機種中 ${shown.length}機種を表示`)}
             {(active.length > 0 || family || q) && (
               <button className="btn btn-sm btn-secondary" style={{ marginLeft: 10 }} onClick={() => setParams({ ...(view === 'matrix' ? { view: 'matrix' } : {}) })}>
-                Clear
+                {t('Clear', 'クリア')}
               </button>
             )}
           </div>
         </div>
       </div>
 
-      {shown.length === 0 && <div className="card empty">No machine has all of those. Try removing a filter.</div>}
+      {shown.length === 0 && (
+        <div className="card empty">
+          {t('No machine has all of those. Try removing a filter.', 'すべての条件に当てはまる機種はありません。条件を減らしてみてください。')}
+        </div>
+      )}
 
       {view === 'cards' ? (
         <div style={{ paddingBottom: 72 }}>
           {FAMILIES.filter((f) => shown.some((m) => m.family === f.id)).map((f) => (
             <section key={f.id}>
               <div className="family-title">
-                <h2>{f.name}</h2>
-                <p>{f.rule}</p>
+                <h2>{tr(f.name)}</h2>
+                <p>{tr(f.rule)}</p>
               </div>
               {SERIES.filter((s) => s.family === f.id && shown.some((m) => m.series === s.id)).map((s) => (
                 <div key={s.id} className="series-block" style={{ marginTop: 24 }}>
                   <div className="series-head">
                     <h3>{s.name}</h3>
-                    <p>{s.rule}</p>
+                    <p>{tr(s.rule)}</p>
                   </div>
                   <div className="model-grid">
                     {shown
@@ -147,29 +154,29 @@ export default function Lineup() {
           <div className="card matrix-wrap" style={{ marginBottom: 72 }}>
             <div className="dot-legend" style={{ padding: '14px 12px 0' }}>
               <span>
-                <LevelDot level="std" /> Standard
+                <LevelDot level="std" /> {t('Standard', '標準')}
               </span>
               <span>
-                <LevelDot level="op" /> Option or alternate spec
+                <LevelDot level="op" /> {t('Option or alternate spec', 'オプションまたは別仕様')}
               </span>
               <span>
-                <LevelDot level="none" /> Not available
+                <LevelDot level="none" /> {t('Not available', 'なし')}
               </span>
             </div>
             <table className="matrix">
               <thead>
                 <tr>
-                  <th>Model</th>
+                  <th>{t('Model', '機種')}</th>
                   {MATRIX_COLS.map((c) => (
                     <th key={c.id} className={hlCols.has(c.id) ? 'hl' : ''}>
-                      {c.label}
+                      {tr(c.label)}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {FAMILIES.filter((f) => shown.some((m) => m.family === f.id)).map((f) => (
-                  <MatrixGroup key={f.id} name={f.name} models={shown.filter((m) => m.family === f.id)} hl={hlCols} onOpen={(id) => navigate(`/model/${id}`)} />
+                  <MatrixGroup key={f.id} name={tr(f.name)} models={shown.filter((m) => m.family === f.id)} hl={hlCols} onOpen={(id) => navigate(`/model/${id}`)} />
                 ))}
               </tbody>
             </table>
@@ -201,28 +208,28 @@ function MatrixGroup({ name, models, hl, onOpen }: { name: string; models: Model
               </Link>
               {m.isNew && (
                 <span className="pill pill-new" style={{ marginLeft: 8 }}>
-                  New
+                  {t('New', '新機種')}
                 </span>
               )}
             </td>
             {cell('upper', f.upper)}
             {cell('lower', f.lower === '—' ? <span className="muted">—</span> : f.lower)}
-            {cell('upperY', f.toolSpindle ? <span className="muted" title="The tool spindle has Y">Tool spindle</span> : <LevelDot level={f.upperY} />)}
+            {cell('upperY', f.toolSpindle ? <span className="muted" title={t('The tool spindle has Y', '工具主軸にはY軸があります')}>{t('Tool spindle', '工具主軸')}</span> : <LevelDot level={f.upperY} />)}
             {cell('lowerY', <LevelDot level={f.lowerY} />)}
-            {cell('b1', f.b1Kind ? <span>{f.b1Kind === 'turret' ? 'Turret' : 'Tool spindle'}</span> : <LevelDot level="none" />)}
+            {cell('b1', f.b1Kind ? <span>{f.b1Kind === 'turret' ? t('Turret', 'タレット') : t('Tool spindle', '工具主軸')}</span> : <LevelDot level="none" />)}
             {cell(
               'r',
               f.rSpindle === 'none' ? (
                 <LevelDot level="none" />
               ) : (
                 <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-                  <LevelDot level={f.rSpindle} /> {f.rSpindleKind}
+                  <LevelDot level={f.rSpindle} /> {f.rSpindleKind === 'Opposed' ? t('Opposed', '対向') : f.rSpindleKind === 'Sub' ? t('Sub', 'サブ') : '—'}
                 </span>
               ),
             )}
             {cell('x3', <LevelDot level={f.x3} />)}
             {cell('ts', <LevelDot level={f.tailstock} />)}
-            {cell('pc', <LevelDot level={f.mirror} title="Upper turret on the right, lower turret on the left" />)}
+            {cell('pc', <LevelDot level={f.mirror} title={t('Upper turret on the right, lower turret on the left', '上タレットが右、下タレットが左')} />)}
           </tr>
         );
       })}
