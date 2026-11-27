@@ -10,7 +10,9 @@ No Node.js? Open `Learning Center (offline).html` instead: the whole app in one 
 
 ### Sharing a link (Vercel)
 
-`npm run build:usb` also writes `web/nakamura-tome-learning-center/index.html`. Open https://vercel.com/drop, drag that folder onto the page, keep the project name and press Deploy. Vercel gives back a link (for example nakamura-tome-learning-center.vercel.app) that anyone can open. To update it later, rebuild and deploy the folder again to the same project, or run `npx vercel deploy --prod` inside the folder.
+Every push to `main` deploys the site to Vercel through `.github/workflows/deploy.yml`: the workflow runs the tests, then `vercel deploy --prod` into the `nakamura-tome-learning-center` project on the "s' projects" team. It needs one repository secret, `VERCEL_TOKEN` (create it at vercel.com/account/settings/tokens, then add it under Settings > Secrets and variables > Actions). Without the secret the tests still run and the deploy is skipped. To redeploy without a code change, open Actions > Deploy to Vercel > Run workflow.
+
+A manual fallback: `npm run build:usb` also writes `web/nakamura-tome-learning-center/index.html`, which can be dragged onto https://vercel.com/drop.
 
 ### Handing it out on a USB stick (Windows or Mac)
 
