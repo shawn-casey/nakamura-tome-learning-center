@@ -25,7 +25,7 @@ const Z = <span className="ax ax-z">Z</span>;
 
 const steps = (): Step[] => [
   {
-    title: t('It’s a front view', '図は正面図'),
+    title: t('It’s a front view', '図は機械の正面図'),
     model: 'wt-100v',
     focus: ['spindles'],
     body: t(
@@ -38,23 +38,23 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          どの図も機械を正面から見たものです。左の主軸（L）がメイン主軸。多くの機種には、ワークを受け取って背面加工を行う対向の右主軸（R）もあります。
+          どの図も、機械を正面から見たものです。左の主軸（L）がメイン主軸。多くの機種には向かい合う右の主軸（R側主軸）もあり、ワークを受け取って背面加工を行います。
         </p>
         <p>両方のチャックを通る一点鎖線が主軸中心線です。工具はすべてこの線に向かって加工します。</p>
       </>,
     ),
     check: {
-      question: t('Which spindle is the main spindle?', 'メイン主軸はどちら？'),
+      question: t('Which spindle is the main spindle?', 'メイン主軸はどちらですか？'),
       options: t(['Left (L)', 'Right (R)'], ['左（L）', '右（R）']),
       answer: 0,
       explain: t(
         'The left spindle does the first operation. The right spindle picks the part up for the back side.',
-        '第1工程はL主軸で加工します。R主軸はワークを受け取って背面側を加工します。',
+        '第1工程はL側主軸で加工します。R側主軸はワークを受け取って背面加工を行います。',
       ),
     },
   },
   {
-    title: t('Turrets are channels', 'タレットは系統ごとに動く'),
+    title: t('Turrets are channels', 'タレットごとに系統がある'),
     model: 'nty3-150v',
     focus: ['units'],
     body: t(
@@ -70,18 +70,18 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          タレットは、工具ステーションの付いた縦長のタレットヘッド、短い首部、本体ボックスで描きます。ヘッドの先の工具は中心線を向いています。
+          タレットは、工具ステーションが並ぶ縦長のヘッド、首部、本体ボックスで描いています。ヘッド先端の工具は主軸中心線を向いています。
         </p>
         <p>
-          各ユニットはそれぞれの制御系統で動きます（<strong>CH1</strong>、<strong>CH2</strong>、<strong>CH3</strong>＝第1〜第3系統）。3タレットのNTY³では、CH1とCH2が上、CH3が下。工具主軸（ATC）機では工具主軸がCH1です。
+          各ユニットは、それぞれ独立した制御系統で動きます（<strong>CH1</strong>、<strong>CH2</strong>、<strong>CH3</strong>＝第1〜第3系統）。3タレットのNTY³では上にCH1とCH2、下にCH3。ATC型複合加工機では工具主軸がCH1です。
         </p>
       </>,
     ),
     check: {
-      question: t('How many channels does this machine have?', 'この機械の系統はいくつ？'),
+      question: t('How many channels does this machine have?', 'この機械の系統はいくつですか？'),
       options: ['2', '3', '4'],
       answer: 1,
-      explain: t('CH1 and CH2 on top, CH3 below. Three turrets, three channels.', 'CH1とCH2が上、CH3が下。3タレットで3系統です。'),
+      explain: t('CH1 and CH2 on top, CH3 below. Three turrets, three channels.', '上にCH1とCH2、下にCH3。3タレットで3系統です。'),
     },
   },
   {
@@ -107,16 +107,16 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          {X}は工具を中心線に近づけたり離したりする軸で、径を決めます。{Z}は中心線に沿って動きます。{Y}はXとZの両方に直交して工具を中心からずらす軸で、タレットで平面、溝、偏心穴などのミーリング加工ができます。
+          {X}は工具を主軸中心線に近づけたり離したりする軸で、加工径を決めます。{Z}は中心線に沿って動く軸です。{Y}はXとZの両方に直交し、工具を中心からずらす軸です。Y軸があれば、タレットで平面、溝、偏心穴などのミーリング加工ができます。
         </p>
         <p>
-          色の割り当てはサイト全体で共通です：{X}は赤、{Y}は緑、{Z}は青、<span className="ax ax-b">B</span>（回転軸）はオレンジ。文字の後の数字は系統番号で、X1はCH1の軸です。
+          色はサイト全体で共通です：{X}は赤、{Y}は緑、{Z}は青、<span className="ax ax-b">B</span>（回転軸）はオレンジ。文字の後ろの数字は系統番号で、X1はCH1の軸です。
         </p>
       </>,
     ),
   },
   {
-    title: t('Star or cross', '星形と十字'),
+    title: t('Star or cross', '矢印の形でY軸を見分ける'),
     model: 'wt-100v',
     focus: ['CH1', 'CH2'],
     body: t(
@@ -129,23 +129,23 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          タレットの横に3方向の矢印（<strong>星形</strong>）があれば、{X}・{Y}・{Z}の3軸。<strong>十字</strong>なら{X}と{Z}だけです。
+          タレットの横に<strong>3方向の矢印</strong>があれば、{X}・{Y}・{Z}の3軸です。<strong>十字の矢印</strong>なら{X}と{Z}の2軸だけです。
         </p>
-        <p>この図では上タレットが星形、下タレットが十字。これがWTの構成で、Y軸は上タレットだけです。</p>
+        <p>この図では、上タレットが3方向、下タレットが十字です。これがWTの構成で、Y軸は上タレットだけにあります。</p>
       </>,
     ),
     check: {
-      question: t('Which turret on this machine has a Y-axis?', 'この機械でY軸があるタレットはどれ？'),
+      question: t('Which turret on this machine has a Y-axis?', 'この機械でY軸があるタレットはどれですか？'),
       options: t(['Upper (CH1)', 'Lower (CH2)', 'Both'], ['上（CH1）', '下（CH2）', '両方']),
       answer: 0,
       explain: t(
         'WT = Y on the Top turret. A WY machine would have the star on both turrets.',
-        'WT＝Y軸は上（Top）タレット。WYなら両方のタレットが星形になります。',
+        'WT＝Y軸は上（Top）タレット。WYなら上下どちらのタレットも3方向の矢印になります。',
       ),
     },
   },
   {
-    title: t('Which side', '左右の配置'),
+    title: t('Which side', 'タレットの左右配置'),
     model: 'wy-150v',
     focus: ['CH1', 'CH2'],
     alt: { label: t('Compare with the WT-100V', 'WT-100Vと比べる'), model: 'wt-100v', focus: ['CH1', 'CH2'] },
@@ -163,22 +163,22 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          各タレットは主に片方の主軸を加工するため、左右の配置に意味があります。WTとWY-250Lは、上タレットが左、下タレットが右です。
+          各タレットは主にどちらか一方の主軸を加工するため、左右の配置に意味があります。WTとWY-250Lは、上タレットが左側、下タレットが右側です。
         </p>
         <p>
-          WY-100VとWY-150Vはその逆で、上タレットが右、下タレットが左。3タレット機も同様に、NTY³-100Vと150Vは下タレットが左、NTY³-250は右です。ATC機ではカタログの表記（TLまたはTR）で分かります。
+          WY-100VとWY-150Vはその逆で、上タレットが右側、下タレットが左側です。3タレット機も同様に、NTY³-100Vと150Vは下タレットがL側、NTY³-250はR側。ATC型複合加工機では、カタログの表記（TL／TR）で分かります。
         </p>
       </>,
     ),
     check: {
-      question: t('On the WY-150V, which spindle does the lower turret work on?', 'WY-150Vの下タレットが加工するのはどちらの主軸？'),
+      question: t('On the WY-150V, which spindle does the lower turret work on?', 'WY-150Vの下タレットが加工するのはどちらの主軸ですか？'),
       options: t(['Left (L)', 'Right (R)'], ['左（L）', '右（R）']),
       answer: 0,
-      explain: t('Lower turret on the left, upper turret on the right. It is the opposite of a WT.', '下タレットが左、上タレットが右。WTとは逆です。'),
+      explain: t('Lower turret on the left, upper turret on the right. It is the opposite of a WT.', '下タレットが左側、上タレットが右側。WTとは逆です。'),
     },
   },
   {
-    title: t('B1: the swivel', 'B1：旋回軸'),
+    title: t('B1: the swivel', 'B1：工具の旋回軸'),
     model: 'jx-200',
     focus: ['CH1.B1'],
     motion: 'B1',
@@ -193,20 +193,20 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          <span className="ax ax-b">B1</span>は回転軸で、常に上部中央にあります。工具主軸機（JX、MX、RX、NTRX）では工具主軸がB1軸で旋回するため、1本の工具でさまざまな角度の加工ができます。
+          <span className="ax ax-b">B1</span>は回転軸で、図では常に上部中央にあります。ATC型複合加工機（JX、MX、RX、NTRX）では工具主軸がB1軸で旋回するため、1本の工具でさまざまな角度の加工ができます。
         </p>
-        <p>NTJ-100とSuper NTJでは、代わりに上タレット全体が旋回します。B1軸を持つタレットはこの2機種だけです。</p>
+        <p>NTJ-100とSuper NTJでは、工具主軸ではなく上タレット全体が旋回します。B1軸を持つタレットはこの2機種だけです。</p>
       </>,
     ),
     check: {
-      question: t('On the NTJ-100, what swivels on B1?', 'NTJ-100でB1軸で旋回するのは？'),
-      options: t(['A tool spindle', 'The upper turret', 'The right spindle'], ['工具主軸', '上タレット', 'R主軸']),
+      question: t('On the NTJ-100, what swivels on B1?', 'NTJ-100で、B1軸で旋回するのはどれですか？'),
+      options: t(['A tool spindle', 'The upper turret', 'The right spindle'], ['工具主軸', '上タレット', 'R側主軸']),
       answer: 1,
       explain: t('NTJ = the turret that tilts. There is no ATC tool spindle on the NTJ.', 'NTJ＝傾くタレット。NTJにATC工具主軸はありません。'),
     },
   },
   {
-    title: t('B2: the right spindle travels', 'B2：R主軸の移動'),
+    title: t('B2: the right spindle travels', 'B2：R側主軸の移動'),
     model: 'wy-150v',
     focus: ['B2'],
     motion: 'B2',
@@ -220,14 +220,14 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          R主軸はZ方向に移動してL主軸に近づき、ワークを受け取ります。総合カタログではこの移動を<span className="ax ax-z">B2</span>軸と呼びます。
+          R側主軸はZ方向に移動してL側主軸に近づき、ワークを受け取ります。総合カタログでは、この移動軸を<span className="ax ax-z">B2</span>軸と表記しています。
         </p>
-        <p>同じ動きでも資料によって呼び方が違い、一部の仕様書やSCのサブ主軸では「B」、TW-30では「RZ」です。</p>
+        <p>同じ動きでも資料によって呼び方が異なり、一部の仕様書やSCシリーズの又兵衛では「B」、TW-30では「RZ」と表記します。</p>
       </>,
     ),
   },
   {
-    title: t('X3: the right spindle moves in X', 'X3：R主軸がX方向に動く'),
+    title: t('X3: the right spindle moves in X', 'X3：R側主軸のX軸'),
     model: 'jx-50',
     focus: ['X3'],
     motion: 'X3',
@@ -244,20 +244,20 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          R主軸がX方向にも動ける機種が3つあります：<strong>JX-50</strong>、<strong>SC-100X²</strong>、<strong>NT-Flex+</strong>。この軸が<span className="ax ax-x">X3</span>です。
+          R側主軸がX方向にも動ける機種が3つあります：<strong>JX-50</strong>、<strong>SC-100X²</strong>、<strong>NT-Flex+</strong>。この軸が<span className="ax ax-x">X3</span>です。
         </p>
-        <p>L側で別の工具が加工を続けている間に、R主軸が自分で工具に位置を合わせられるので、左右の主軸で干渉なく同時に加工できます。</p>
+        <p>X3があると、L側で別の工具が加工を続けたまま、R側主軸が自ら工具の位置に合わせて動けます。左右の主軸で、干渉なく同時に加工できます。</p>
       </>,
     ),
     check: {
-      question: t('Which of these has X3 on the right spindle?', 'R主軸にX3があるのはどれ？'),
+      question: t('Which of these has X3 on the right spindle?', 'R側主軸にX3があるのはどれですか？'),
       options: ['WY-150V', 'JX-50', 'NTJ-100'],
       answer: 1,
       explain: t('JX-50, SC-100X² and NT-Flex+ are the three X3 machines.', 'X3を持つのはJX-50、SC-100X²、NT-Flex+の3機種です。'),
     },
   },
   {
-    title: t('Numbers follow channels', '軸番号は系統番号'),
+    title: t('Numbers follow channels', '軸の番号は系統の番号'),
     model: 'nty3-150v',
     focus: ['CH3'],
     body: t(
@@ -270,7 +270,7 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          軸の番号は系統に属するため、<span className="ax ax-x">X3</span>が常にR主軸を指すとは限りません。NTY³では3台目のタレットの軸がX3・Y3・Z3。JX-250Wのオプションの左の下タレットもX3/Y3/Z3を使います。
+          軸の番号は系統に属するため、<span className="ax ax-x">X3</span>が常にR側主軸を指すとは限りません。NTY³では3台目のタレットの軸がX3・Y3・Z3です。JX-250Wのオプションの下タレット（L側）もX3／Y3／Z3を使います。
         </p>
         <p>迷ったら、その機種の軸一覧を確認しましょう。機種一覧の各機種ページに載っています。</p>
       </>,
@@ -307,7 +307,7 @@ export default function Basics() {
     <div className="wrap" style={{ paddingBottom: 72 }}>
       <div className="page-head">
         <h1>{t('How to read a layout', '構成図の読み方')}</h1>
-        <p className="lead">{t('Nine short steps, with the same drawings and colors as the rest of the app.', '9つの短いステップで、このサイト共通の図と色の決まりを覚えます。')}</p>
+        <p className="lead">{t('Nine short steps, with the same drawings and colors as the rest of the app.', '9つの短いステップで、このサイト共通の図の描き方と色の決まりを覚えます。')}</p>
       </div>
       <div className="lesson">
         <ol className="lesson-steps" aria-label={t('Steps', 'ステップ')}>

@@ -18,7 +18,7 @@ export default function Options() {
         <p className="lead">
           {t(
             'Parts catchers and tailstocks, from the Options Guide Ver.4.0 (Feb 2024). The small drawings use the catalog pictograms: blue spindles, grey turrets, and a tag where each catcher sits.',
-            'オプション説明書 Ver.4.0（2024年2月）から、パーツキャッチャとテールストックをまとめました。小さな図はカタログのピクトグラムと同じく主軸を青、タレットをグレーで描き、各パーツキャッチャの位置にタグを付けています。',
+            'オプション説明書 Ver.4.0（2024年2月）をもとに、パーツキャッチャとテールストックをまとめました。小さな図はカタログのピクトグラムと同じく、主軸を青、タレットをグレーで描き、各パーツキャッチャの取付位置にタグを付けています。',
           )}
         </p>
       </div>
@@ -26,7 +26,7 @@ export default function Options() {
       <section>
         <div className="section-head">
           <h2>{t('Parts catchers', 'パーツキャッチャ')}</h2>
-          <p>{t('Six ways to get a finished part out of the machine. Which ones fit depends on where the turrets are.', '完成品を機外へ出す6つの方法。付けられる種類は、タレットの配置で決まります。')}</p>
+          <p>{t('Six ways to get a finished part out of the machine. Which ones fit depends on where the turrets are.', '完成品を機外へ排出する6種類の装置です。選べる種類は、タレットの配置によって決まります。')}</p>
         </div>
         <div className="kinds">
           <dl className="kind-list">
@@ -64,7 +64,7 @@ export default function Options() {
                       <CatcherMap config={m.configs[0]} items={set.items} label={t(`${m.name} parts catchers`, `${m.name}のパーツキャッチャ`)} />
                       <div className="catcher-fig-name">
                         <strong>{m.name}</strong>
-                        {set.predecessor && <span className="muted small">{t(`from ${set.guideName}`, `${set.guideName}のデータ`)}</span>}
+                        {set.predecessor && <span className="muted small">{t(`from ${set.guideName}`, `${set.guideName}の内容`)}</span>}
                       </div>
                     </Link>
                   );
@@ -76,7 +76,7 @@ export default function Options() {
         <p className="muted small" style={{ marginTop: 20 }}>
           {t(
             `Not in the Options Guide: ${without.map((m) => m.name).join(', ')}. Machines marked “from …” show the options of the machine they replace.`,
-            `オプション説明書に記載のない機種：${joinList(without.map((m) => m.name))}。「〜のデータ」と表示した機種は、前機種のオプションを示しています。`,
+            `オプション説明書に記載のない機種：${joinList(without.map((m) => m.name))}。「〜の内容」と表示した機種は、前機種のオプションを示しています。`,
           )}
         </p>
       </section>
@@ -84,7 +84,7 @@ export default function Options() {
       <section className="section" style={{ paddingBottom: 0 }}>
         <div className="section-head">
           <h2>{t('Tailstocks', 'テールストック')}</h2>
-          <p>{t('A tailstock supports long parts with a center. How it moves is what differs.', 'テールストックは長尺ワークをセンターで支えます。種類による違いは移動方法です。')}</p>
+          <p>{t('A tailstock supports long parts with a center. How it moves is what differs.', 'テールストックは長尺ワークを芯押しで支える装置です。種類による違いは移動方法です。')}</p>
         </div>
         <dl className="kind-list">
           {TAILSTOCK_TYPES.map((ts) => (

@@ -234,7 +234,7 @@ export default function MachineDiagram({
                 {truncate((title.sub ?? '').toUpperCase(), isJa() ? 19 : 36)}
               </text>
               <text x="277" y="23" className="md-tb-small" textAnchor="middle">
-                {t('VIEW', '投影')}
+                {t('VIEW', '図名')}
               </text>
               <text x="277" y="45" className="md-tb-small md-tb-strong" textAnchor="middle">
                 {t('FRONT', '正面図')}
@@ -355,7 +355,7 @@ function RightSide({
                   <Chuck uid={uid} x0={108} r={46} depth={30} openR={20} />
                 </g>
                 <text x="735" y={CL + 7} className="md-spindle-label md-spindle-label--sm">
-                  {t('SUB', 'サブ')}
+                  {t('SUB', '又兵衛')}
                 </text>
               </>
             )}
@@ -780,7 +780,7 @@ export function describeSpec(spec: DrawSpec, name?: string): string {
         u.type === 'tool-spindle'
           ? 'B軸工具主軸'
           : u.type === 'b-turret'
-            ? 'B軸旋回タレット'
+            ? 'B軸タレット'
             : u.type === 'fixed-turret'
               ? '固定タレット（割出しのみ、軸移動なし）'
               : 'タレット';
@@ -790,12 +790,12 @@ export function describeSpec(spec: DrawSpec, name?: string): string {
     });
     const right =
       spec.right.spindle === 'opposed'
-        ? `対向R主軸${spec.right.x3 ? '（X3付き）' : ''}`
+        ? `対向2スピンドル${spec.right.x3 ? '（R側主軸にX軸）' : ''}`
         : spec.right.spindle === 'sub'
-          ? `サブ主軸${spec.right.x3 ? '（X3付き）' : ''}`
+          ? `${spec.right.x3 ? 'X軸付きのR側主軸' : '又兵衛（R側主軸）'}`
           : spec.right.tailstock
             ? 'テールストック'
-            : 'R主軸なし';
+            : 'R側主軸なし';
     return `${name ? name + '：' : ''}${parts.join('。')}。${right}。`;
   }
   const parts = spec.units.map((u) => {

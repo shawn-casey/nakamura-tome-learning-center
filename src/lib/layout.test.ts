@@ -231,16 +231,21 @@ describe('Japanese text', () => {
     const jx = m('jx-250');
     const w = variantsOf(jx).filter((v) => v.configKey === 'W');
     expect(w).toHaveLength(1);
-    expect(layoutSentence(w[0])).toBe('B軸工具主軸、下タレット2台（すべてY軸付き）、対向R主軸。');
+    expect(layoutSentence(w[0])).toBe('B軸工具主軸、下タレット2台（すべてY軸付き）、対向2スピンドル。');
     setLang('en');
     expect(layoutSentence(w[0])).toBe('A B-axis tool spindle, two lower turrets, all with Y, and an opposed right spindle.');
     setLang('ja');
   });
 
   it('builds the layout sentence in Japanese word order', () => {
-    expect(layoutSentence(baseVariant(m('wt-100')))).toBe('上タレット1台（Y軸付き）、下タレット1台（Y軸なし）、対向R主軸。');
-    expect(layoutSentence(baseVariant(m('wy-100v')))).toBe('上タレット1台（右・Y軸付き）、下タレット1台（左・Y軸付き）、対向R主軸。');
-    expect(layoutSentence(baseVariant(m('sc-100x2')))).toBe('上タレット1台（Y軸付き）、割出しのみの固定下タレット、X方向にも動くサブ主軸（X3）。');
+    expect(layoutSentence(baseVariant(m('wt-100')))).toBe('上タレット1台（Y軸付き）、下タレット1台（Y軸なし）、対向2スピンドル。');
+    expect(layoutSentence(baseVariant(m('wy-100v')))).toBe('上タレット1台（右側・Y軸付き）、下タレット1台（左側・Y軸付き）、対向2スピンドル。');
+    expect(layoutSentence(baseVariant(m('sc-100x2')))).toBe('上タレット1台（Y軸付き）、割出し専用の固定タレット、X軸付きのR側主軸。');
+  });
+
+  it('calls a one-turret machine just "タレット1台"', () => {
+    expect(layoutSentence(baseVariant(m('sc-200-2')))).toBe('タレット1台（Y軸なし）、R側主軸なし。');
+    expect(whyNot(m('wt-100'), baseVariant(m('sc-200-2l')))).toBe('WT-100には下タレットが1台あります（この構成は下部なし）。');
   });
 
   it('gives one-sentence fixes in Japanese', () => {

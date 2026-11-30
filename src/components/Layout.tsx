@@ -4,10 +4,10 @@ import logo from "../assets/nt-logo.png";
 import { setLang, t, useLang } from "../i18n";
 
 const nav = () => [
-  { to: "/basics", label: t("Basics", "読み方") },
+  { to: "/basics", label: t("Basics", "図の読み方") },
   { to: "/lineup", label: t("Lineup", "機種一覧") },
   { to: "/options", label: t("Options", "オプション") },
-  { to: "/names", label: t("Model names", "機種名") },
+  { to: "/names", label: t("Model names", "機種名の読み方") },
   { to: "/practice", label: t("Practice", "練習問題") },
 ];
 
@@ -41,7 +41,6 @@ function LangSwitch({ className = "" }: { className?: string }) {
 }
 
 export default function Layout() {
-  const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const [embedded] = useState(isEmbedded);
   const NAV = nav();
@@ -76,24 +75,19 @@ export default function Layout() {
             <a href={site} className="head-link" target="_blank" rel="noreferrer">
               {siteLabel}
             </a>
-            <button
-              className="nav-toggle"
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-            >
-              {t("Menu", "メニュー")}
-            </button>
           </div>
         </header>
       )}
-      <nav className={`nav${open ? " open" : ""}`} aria-label={t("Learning Center", "ラーニングセンター")}>
+      <nav className="nav" aria-label={t("Learning Center", "ラーニングセンター")}>
         <div className="wrap nav-inner">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
-              className={({ isActive }) => (isActive ? "active" : "")}
-              onClick={() => setOpen(false)}
+              // A model page belongs to the lineup, so that tab stays lit there too.
+              className={({ isActive }) =>
+                isActive || (n.to === "/lineup" && pathname.startsWith("/model/")) ? "active" : ""
+              }
             >
               {n.label}
             </NavLink>
@@ -118,7 +112,7 @@ export default function Layout() {
               <p>
                 {t(
                   "Learning Center: machine layouts, turrets and axes for the current lineup.",
-                  "ラーニングセンター：現行機種の機械構成、タレット、軸を学べます。",
+                  "ラーニングセンター：現行機種の機械構成（タレット・主軸・軸）を学ぶためのサイトです。",
                 )}
               </p>
             </div>
@@ -164,7 +158,7 @@ export default function Layout() {
                 </li>
                 <li>
                   <a href={`${SITE_EN}products/machines/`} target="_blank" rel="noreferrer">
-                    {t("Machine tools", "工作機械（英語）")}
+                    {t("Machine tools", "製品情報（英語）")}
                   </a>
                 </li>
               </ul>

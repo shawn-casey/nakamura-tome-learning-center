@@ -75,7 +75,8 @@ export interface Model {
   series: SeriesId;
   isNew?: T; // short note when launched 2025–2026, e.g. "Announced Nov 2026"
   summary: T;
-  tagline?: string; // short official tagline, quoted as published (English on both sites)
+  tagline?: string; // short official English tagline, quoted as published on nakamura-tome.com
+  taglineJa?: string; // the official Japanese catch copy from nakamura-tome.co.jp, when it differs
   remember: T; // memory hook
   configs: Config[];
   options?: ModelOption[]; // layout-related options beyond what the configs show (tailstock type, parts catcher…)

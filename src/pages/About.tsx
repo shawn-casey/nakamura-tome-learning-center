@@ -54,7 +54,7 @@ export default function About() {
             <dd>
               {t(
                 'Models no longer on the website (WT-150II, NTY³-150, TW-8, Super NTX…) are not in the lineup.',
-                'サイトに載っていない機種（WT-150II、NTY³-150、TW-8、Super NTXなど）は機種一覧に含めていません。',
+                '現在サイトに掲載されていない機種（WT-150II、NTY³-150、TW-8、Super NTXなど）は機種一覧に含めていません。',
               )}
             </dd>
             <dt>{t('Program sync', 'プログラムの同期')}</dt>

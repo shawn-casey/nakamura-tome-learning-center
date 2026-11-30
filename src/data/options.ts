@@ -44,12 +44,12 @@ export const CATCHER_INFO: Record<CatcherKind, { name: T; short: string; what: T
   PCT: {
     name: L('Parts catcher T', 'パーツキャッチャT'),
     short: 'T',
-    what: L('A bucket mounted on a turret station. The turret carries the part out, so it costs a station and limits the tools next to it.', 'タレットに取り付けたバケットで完成品を排出する。1ステーションを使い、隣のステーションに付けられるホルダにも制限が出る。'),
+    what: L('A bucket mounted on a turret station. The turret carries the part out, so it costs a station and limits the tools next to it.', 'タレットに取り付けたバケットで完成品を排出する。1ステーションを使うほか、隣接ステーションに取り付けられるホルダにも制限がある。'),
   },
   TG: {
     name: L('Turret gripper', 'タレットハンド'),
     short: 'TG',
-    what: L('A gripper on the turret that unloads parts from either spindle.', 'タレットに付けたハンドで、L・Rどちらの主軸からもワークを排出する。'),
+    what: L('A gripper on the turret that unloads parts from either spindle.', 'タレットに取り付けたハンドで、L側・R側どちらの主軸からもワークを排出する。'),
   },
   TSG: {
     name: L('Tool spindle gripper', '工具主軸ハンド'),
@@ -99,7 +99,7 @@ export const CATCHERS: Record<string, CatcherSet> = {
   'wy-250l': { guideName: 'WY-250L', items: [A_L, G, { ...T_R, note: L('On the lower-right turret, for unloading', 'R側の下タレットに取付け（排出用）') }] },
   'ntj-100': {
     guideName: 'NTJ-100',
-    items: [A_L, G, T_R, { kind: 'TG', spot: 'upper-turret', note: L('Unloads from the left or right spindle', 'L・Rどちらの主軸からも排出') }],
+    items: [A_L, G, T_R, { kind: 'TG', spot: 'upper-turret', note: L('Unloads from the left or right spindle', 'L側・R側どちらの主軸からも排出') }],
   },
   'super-ntj': { guideName: 'Super NTJ', items: [A_L, G] },
 
@@ -135,16 +135,16 @@ export const catcherKinds = (id: string): CatcherKind[] => CATCHERS[id]?.items.m
 // Tailstock types (Options Guide, "Tailstock" pages)
 // ---------------------------------------------------------------------------
 export const TAILSTOCK_TYPES: { name: T; what: T; models: T | string }[] = [
-  { name: L('Manual', '手動'), what: L('Unclamp the bolts, slide the tailstock by hand, clamp again.', '締め付けボルトを緩め、テールストックを手で移動し、再び締め付ける。'), models: L('AS-200, AS-200L (catalog)', 'AS-200、AS-200L（カタログ）') },
+  { name: L('Manual', '手動テールストック'), what: L('Unclamp the bolts, slide the tailstock by hand, clamp again.', '締め付けボルトを緩め、テールストックを手で移動し、再び締め付ける。'), models: L('AS-200, AS-200L (catalog)', 'AS-200、AS-200L（カタログ）') },
   {
-    name: L('Knock type', 'ノック式'),
+    name: L('Knock type', 'ノック式テールストック'),
     what: L('A knock pin couples the tailstock to the turret slide, so the turret Z-axis moves it. Positions are set in the program.', 'テールストックとタレットをノックピンでつなぎ、タレットのZ軸で位置決めする。待機位置はプログラムで指定できる。'),
     models: 'SC-200II, SC-200IIL, SC-300II, SC-300IIL',
   },
   {
-    name: L('NC servo-driven', 'NC（サーボ駆動）'),
-    what: L('Its own ball screw and servo. The NC commands the position. No quill, so no quill interlock is needed.', '専用のボールねじとサーボモータで動き、位置はNCで指令する。クイルがないため、クイルインターロックは不要。'),
+    name: L('NC servo-driven', 'NCテールストック'),
+    what: L('Its own ball screw and servo. The NC commands the position. No quill, so no quill interlock is needed.', '専用のボールねじとサーボモータで移動し、位置はNCで指令する。クイルがないため、クイルインターロックは不要。'),
     models: L('SC-100, SC-200II, SC-200IIL (std.), SC-300II, SC-300IIL, SC-450L, WT-150V, NTRX-300, NTRX-300L', 'SC-100、SC-200II、SC-200IIL（標準）、SC-300II、SC-300IIL、SC-450L、WT-150V、NTRX-300、NTRX-300L'),
   },
-  { name: L('Retractable NC', '退避式NC'), what: L('NC tailstock that retracts out of the way. Comes with the NT-Flex+ spec.', '使わないときは退避できるNCテールストック。NT-Flex+仕様で選択できる。'), models: 'NT-Flex+' },
+  { name: L('Retractable NC', '退避式NCテールストック'), what: L('NC tailstock that retracts out of the way. Comes with the NT-Flex+ spec.', '通常はR側主軸の後方に退避しているNCテールストック。R側主軸をX方向に動かして使う。NT-Flex+仕様で選択できる。'), models: 'NT-Flex+' },
 ];

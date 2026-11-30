@@ -133,9 +133,9 @@ export function checkBuild(target: Model, b: BuildState): BuildCheck {
       : us[0].type === 'tool-spindle'
         ? t('a tool spindle', '工具主軸')
         : us[0].type === 'b-turret'
-          ? t('a B-axis turret', 'B軸旋回タレット')
+          ? t('a B-axis turret', 'B軸タレット')
           : us[0].type === 'fixed-turret'
-            ? t('a fixed turret (index only)', '固定タレット（割出しのみ）')
+            ? t('a fixed turret (index only)', '割出し専用の固定タレット')
             : us.length === 2
               ? t('2 turrets', 'タレット2台')
               : t('1 turret', 'タレット1台');
@@ -148,7 +148,7 @@ export function checkBuild(target: Model, b: BuildState): BuildCheck {
   const tl = lowerOf(base.units);
   const bl = lowerOf(built.units);
   const yText = (n: number) => (n ? t(`${n} with Y`, `${n}台`) : t('none', 'なし'));
-  const sideJa = (slot: string) => (slot === 'left' ? '（L主軸側）' : '（R主軸側）');
+  const sideJa = (slot: string) => (slot === 'left' ? '（L側）' : '（R側）');
   const lines: BuildCheck['lines'] = [
     { ok: kind(tu) === kind(bu), label: t('upper', '上部'), text: t(`Upper: ${target.name} has ${kind(tu)}`, `上部：${target.name}は${kind(tu)}`) },
     {
@@ -182,15 +182,15 @@ export function checkBuild(target: Model, b: BuildState): BuildCheck {
     { ok: yCount(tl) === yCount(bl), label: t('Y on the lower turret(s)', '下タレットのY軸'), text: t(`Y on the lower turret(s): ${yText(yCount(tl))}`, `下タレットのY軸：${yText(yCount(tl))}`) },
     {
       ok: base.right.spindle === built.right.spindle,
-      label: t('right side', '右側'),
+      label: t('right side', 'R側'),
       text:
         base.right.spindle === 'opposed'
-          ? t('Right side: opposed spindle', '右側：対向主軸')
+          ? t('Right side: opposed spindle', 'R側：対向主軸')
           : base.right.spindle === 'sub'
-            ? t('Right side: sub spindle', '右側：サブ主軸')
-            : t('Right side: no spindle', '右側：主軸なし'),
+            ? t('Right side: sub spindle', 'R側：又兵衛（R側主軸）')
+            : t('Right side: no spindle', 'R側：主軸なし'),
     },
-    { ok: base.right.x3 === built.right.x3, label: t('X3 on the right spindle', 'R主軸のX3'), text: t(`X3 on the right spindle: ${base.right.x3 ? 'yes' : 'no'}`, `R主軸のX3：${base.right.x3 ? 'あり' : 'なし'}`) },
+    { ok: base.right.x3 === built.right.x3, label: t('X3 on the right spindle', 'R側主軸のX3'), text: t(`X3 on the right spindle: ${base.right.x3 ? 'yes' : 'no'}`, `R側主軸のX3：${base.right.x3 ? 'あり' : 'なし'}`) },
   ];
   if (hit) return { correct: true, viaOption: hit.isOption ? hit.optionNotes : null, lines: lines.map((l) => ({ ...l, ok: true })), score: 1 };
   const score = lines.filter((l) => l.ok).length / lines.length;
@@ -221,105 +221,105 @@ const lvl = (f: string) => (m: Model) => FILTER_BY_ID[f].test(m);
 
 const TEMPLATES: Template[] = [
   {
-    prompt: L('Which machine can have X3, X travel on the right spindle?', 'R主軸がX方向に動く（X3）のはどの機種？'),
+    prompt: L('Which machine can have X3, X travel on the right spindle?', 'R側主軸にX軸（X3）があるのはどの機種ですか？'),
     filter: 'x3',
     yes: (m) => lvl('x3')(m) !== 'none',
     no: (m) => lvl('x3')(m) === 'none',
-    explain: L('X3 lets the right spindle line up with a tool while another tool keeps cutting. On NT-Flex it comes with the NT-Flex+ spec.', 'X3があると、別の工具が加工を続けている間にR主軸が工具に位置を合わせられます。NT-FlexではNT-Flex+仕様で付きます。'),
+    explain: L('X3 lets the right spindle line up with a tool while another tool keeps cutting. On NT-Flex it comes with the NT-Flex+ spec.', 'X3があると、L側で加工を続けたまま、R側主軸が自ら工具の位置に合わせて動けます。NT-FlexはNT-Flex+仕様で付きます。'),
   },
   {
-    prompt: L('Which machine has an upper turret that swivels on B1?', '上タレットがB1軸で旋回するのはどの機種？'),
+    prompt: L('Which machine has an upper turret that swivels on B1?', '上タレットがB1軸で旋回するのはどの機種ですか？'),
     yes: (m) => features(m).b1Kind === 'turret',
     no: (m) => features(m).b1Kind !== 'turret',
-    explain: L('Only the NTJ family (NTJ-100, Super NTJ) swivels the turret itself. ATC machines swivel a tool spindle instead.', 'タレット自体が旋回するのはNTJ（NTJ-100、Super NTJ）だけです。ATC機が旋回させるのは工具主軸です。'),
+    explain: L('Only the NTJ family (NTJ-100, Super NTJ) swivels the turret itself. ATC machines swivel a tool spindle instead.', 'タレット自体が旋回するのはNTJ（NTJ-100、Super NTJ）だけです。ATC型複合加工機で旋回するのは工具主軸です。'),
   },
   {
-    prompt: L('Which machine has a B-axis tool spindle with an ATC?', 'ATC付きのB軸工具主軸を持つのはどの機種？'),
+    prompt: L('Which machine has a B-axis tool spindle with an ATC?', 'ATC付きのB軸工具主軸を持つのはどの機種ですか？'),
     yes: (m) => features(m).toolSpindle,
     no: (m) => !features(m).toolSpindle,
     explain: L('Series letters ending in X (JX, MX, RX, NTRX) mean a B-axis tool spindle with an automatic tool changer.', 'シリーズ名がXで終わる機種（JX、MX、RX、NTRX）は、ATC付きのB軸工具主軸です。'),
   },
   {
-    prompt: L('Which machine has Y on its lower turret as standard?', '下タレットにY軸が標準で付くのはどの機種？'),
+    prompt: L('Which machine has Y on its lower turret as standard?', '下タレットにY軸が標準で付くのはどの機種ですか？'),
     yes: (m) => features(m).lowerY === 'std',
     no: (m) => features(m).lowerY === 'none',
-    explain: L('WY means Y on both turrets; NTY³ has Y on all three. NT-Flex only gets lower Y with the Flex+ spec.', 'WYは両タレットにY軸、NTY³は3台すべてにY軸があります。NT-Flexの下Y軸はFlex+仕様のみです。'),
+    explain: L('WY means Y on both turrets; NTY³ has Y on all three. NT-Flex only gets lower Y with the Flex+ spec.', 'WYは上下タレットともY軸付き、NTY³は3台すべてにY軸があります。NT-Flexの下タレットのY軸はNT-Flex+仕様のみです。'),
   },
   {
-    prompt: L('Which machine has no turret at all?', 'タレットが1台もないのはどの機種？'),
+    prompt: L('Which machine has no turret at all?', 'タレットを1台も持たないのはどの機種ですか？'),
     yes: (m) => lvl('no-turret')(m) !== 'none',
     no: (m) => lvl('no-turret')(m) === 'none',
-    explain: L('These machines do everything with the B-axis tool spindle. Nothing sits underneath.', 'これらの機種はすべての加工をB軸工具主軸で行います。下には何もありません。'),
+    explain: L('These machines do everything with the B-axis tool spindle. Nothing sits underneath.', 'これらの機種はB軸工具主軸ですべての加工を行います。下部には何もありません。'),
   },
   {
-    prompt: L('Which machine has no Y-axis anywhere?', 'Y軸がどこにもないのはどの機種？'),
+    prompt: L('Which machine has no Y-axis anywhere?', 'Y軸を1つも持たないのはどの機種ですか？'),
     yes: (m) => lvl('no-y')(m) !== 'none',
     no: (m) => features(m).upperY === 'std' || features(m).toolSpindle,
-    explain: L('TW = two turrets up top, no Y. Every other machine has Y somewhere, at least as an option.', 'TW＝上に2タレット、Y軸なし。ほかの機種は、少なくともオプションでどこかにY軸があります。'),
+    explain: L('TW = two turrets up top, no Y. Every other machine has Y somewhere, at least as an option.', 'TW＝上部に2タレット、Y軸なし。ほかの機種には、少なくともオプションでいずれかにY軸があります。'),
   },
   {
-    prompt: L('Which machine has three turrets?', 'タレットが3台あるのはどの機種？'),
+    prompt: L('Which machine has three turrets?', 'タレットが3台あるのはどの機種ですか？'),
     yes: (m) => m.family === 'three',
     no: (m) => m.family !== 'three',
     explain: L('NTY³: two upper turrets plus one lower, Y on all three.', 'NTY³：上タレット2台と下タレット1台で、3台すべてにY軸。'),
   },
   {
-    prompt: L('Which two-turret machine has Y on the upper turret only, as standard?', '標準で上タレットだけにY軸がある2タレット機はどれ？'),
+    prompt: L('Which two-turret machine has Y on the upper turret only, as standard?', '標準で上タレットだけにY軸がある2タレット機はどれですか？'),
     yes: (m) => m.family === 'two' && features(m).upperY === 'std' && features(m).lowerY === 'none',
     no: (m) => m.family === 'two' && (features(m).lowerY === 'std' || features(m).upperY !== 'std'),
-    explain: L('WT = Y on the Top turret only. Super NTJ also has Y on top only.', 'WT＝Y軸は上（Top）タレットのみ。Super NTJもY軸は上だけです。'),
+    explain: L('WT = Y on the Top turret only. Super NTJ also has Y on top only.', 'WT＝Y軸は上（Top）タレットのみ。Super NTJもY軸は上タレットだけです。'),
   },
   {
-    prompt: L('Which machine comes with a sub spindle as standard?', 'サブ主軸が標準で付くのはどの機種？'),
+    prompt: L('Which machine comes with a sub spindle as standard?', 'R側主軸が標準で付く1タレット機はどれですか？'),
     yes: (m) => m.id === 'sc-100x2',
     no: (m) => m.family === 'one' && m.id !== 'sc-100x2',
-    explain: L('SC-100X² has the sub spindle (with X3) as standard. On the other single-turret machines it is an option or not offered.', 'SC-100X²はサブ主軸（X3付き）が標準です。ほかの1タレット機では、オプションか設定なしです。'),
+    explain: L('SC-100X² has the sub spindle (with X3) as standard. On the other single-turret machines it is an option or not offered.', 'SC-100X²はX軸付きのR側主軸が標準です。ほかの1タレット機では、又兵衛（R側主軸）はオプションか設定なしです。'),
   },
   {
-    prompt: L('Which ATC machine has its lower turret under the LEFT spindle?', '下タレットが「L主軸側」にあるATC機はどれ？'),
+    prompt: L('Which ATC machine has its lower turret under the LEFT spindle?', '下タレットが「L側」にあるATC型複合加工機はどれですか？'),
     yes: (m) => ['mx-100', 'jx-50'].includes(m.id),
     no: (m) => ['jx-200', 'rx-50', 'ntrx-300', 'ntrx-300l'].includes(m.id),
-    explain: L('MX-100 and JX-50 have the lower turret on the left (TL). JX-200 and JX-250S have it on the right (TR).', 'MX-100とJX-50は下タレットが左（TL）。JX-200とJX-250Sは右（TR）です。'),
+    explain: L('MX-100 and JX-50 have the lower turret on the left (TL). JX-200 and JX-250S have it on the right (TR).', 'MX-100とJX-50は下タレットがL側（TL）。JX-200とJX-250SはR側（TR）です。'),
   },
   {
-    prompt: L('Which ATC machine can take a second lower turret?', '下タレットを2台にできるATC機はどれ？'),
+    prompt: L('Which ATC machine can take a second lower turret?', '下タレットを2台にできるATC型複合加工機はどれですか？'),
     yes: (m) => m.id === 'jx-250',
     no: (m) => m.family === 'atc' && m.id !== 'jx-250',
-    explain: L('JX-250W: the optional left lower turret (CH3) joins the right one.', 'JX-250W：右の下タレットに、オプションの左の下タレット（CH3）が加わります。'),
+    explain: L('JX-250W: the optional left lower turret (CH3) joins the right one.', 'JX-250W：R側の下タレットに、オプションのL側の下タレット（CH3）が加わります。'),
   },
   {
-    prompt: L('On which machine is upper-turret Y an option, not standard?', '上タレットのY軸が標準ではなくオプションなのはどの機種？'),
+    prompt: L('On which machine is upper-turret Y an option, not standard?', '上タレットのY軸が標準ではなくオプションなのはどの機種ですか？'),
     yes: (m) => m.family !== 'atc' && features(m).upperY === 'op',
     no: (m) => features(m).upperY === 'std' || features(m).toolSpindle,
-    explain: L('On these machines Y is an option or an alternate spec, so check the order before assuming milling with Y.', 'これらの機種ではY軸がオプションまたは別仕様です。Y軸を使ったミーリングを前提にする前に、仕様を確認しましょう。'),
+    explain: L('On these machines Y is an option or an alternate spec, so check the order before assuming milling with Y.', 'これらの機種ではY軸がオプションまたは別仕様です。Y軸を使うミーリングを前提にする前に、仕様を確認してください。'),
   },
   {
-    prompt: L('Which machine has its upper turret on the right and its lower turret on the left?', '上タレットが右、下タレットが左にあるのはどの機種？'),
+    prompt: L('Which machine has its upper turret on the right and its lower turret on the left?', '上タレットが右側、下タレットが左側にあるのはどの機種ですか？'),
     filter: 'mirror',
     yes: (m) => features(m).mirror !== 'none',
     no: (m) => m.family === 'two' && features(m).mirror === 'none',
-    explain: L('The WY-100V and WY-150V flip the usual two-turret layout. WT machines and the WY-250L keep the upper turret on the left.', 'WY-100VとWY-150Vは、通常の2タレット機と左右が逆です。WTとWY-250Lは上タレットが左です。'),
+    explain: L('The WY-100V and WY-150V flip the usual two-turret layout. WT machines and the WY-250L keep the upper turret on the left.', 'WY-100VとWY-150Vは、一般的な2タレット機と左右が逆です。WTとWY-250Lは上タレットが左側です。'),
   },
   {
-    prompt: L('Which three-turret machine has its lower turret under the RIGHT spindle?', '下タレットが「R主軸側」にある3タレット機はどれ？'),
+    prompt: L('Which three-turret machine has its lower turret under the RIGHT spindle?', '下タレットが「R側」にある3タレット機はどれですか？'),
     yes: (m) => m.id === 'nty3-250',
     no: (m) => m.family === 'three' && m.id !== 'nty3-250',
-    explain: L('NTY³-250 puts the lower turret on the right. On the NTY³-100V and 150V it sits under the left spindle.', 'NTY³-250は下タレットが右です。NTY³-100Vと150VではL主軸側にあります。'),
+    explain: L('NTY³-250 puts the lower turret on the right. On the NTY³-100V and 150V it sits under the left spindle.', 'NTY³-250は下タレットがR側です。NTY³-100Vと150VではL側にあります。'),
   },
   {
-    prompt: L('Parts catcher T rides on a turret station. Which machine can take it?', 'パーツキャッチャTはタレットのステーションに付きます。付けられるのはどの機種？'),
+    prompt: L('Parts catcher T rides on a turret station. Which machine can take it?', 'パーツキャッチャTはタレットのステーションに取り付けます。取り付けられるのはどの機種ですか？'),
     yes: (m) => catcherKinds(m.id).includes('PCT') && !CATCHERS[m.id].predecessor,
     no: (m) => Boolean(CATCHERS[m.id]) && !CATCHERS[m.id].predecessor && !catcherKinds(m.id).includes('PCT'),
-    explain: L('PCT needs a lower turret to carry the bucket: WT-100, WY-250L, NTJ-100, NTY³-250 and JX-250 in the Options Guide.', 'PCTはバケットを運ぶ下タレットが必要です。オプション説明書ではWT-100、WY-250L、NTJ-100、NTY³-250、JX-250。'),
+    explain: L('PCT needs a lower turret to carry the bucket: WT-100, WY-250L, NTJ-100, NTY³-250 and JX-250 in the Options Guide.', 'PCTにはバケットを取り付ける下タレットが必要です。オプション説明書の適応機種はWT-100、WY-250L、NTJ-100、NTY³-250、JX-250です。'),
   },
   {
-    prompt: L('Which machine can unload parts with its own tool spindle?', '自分の工具主軸でワークを排出できるのはどの機種？'),
+    prompt: L('Which machine can unload parts with its own tool spindle?', '工具主軸でワークを排出できるのはどの機種ですか？'),
     yes: (m) => catcherKinds(m.id).includes('TSG'),
     no: (m) => Boolean(CATCHERS[m.id]) && !catcherKinds(m.id).includes('TSG'),
     explain: L('The tool spindle gripper is offered on the JX-250 (unloading) and the NTRX-300 / 300L (loading and unloading).', '工具主軸ハンドはJX-250（アンローディング）とNTRX-300／300L（ローディング・アンローディング）に設定があります。'),
   },
   {
-    prompt: L('Which machine has two turrets side by side on top?', '上部に2台のタレットが左右に並ぶのはどの機種？'),
+    prompt: L('Which machine has two turrets side by side on top?', '上部に2台のタレットが左右に並ぶのはどの機種ですか？'),
     yes: (m) => m.id === 'tw-30' || m.family === 'three',
     no: (m) => m.family === 'two' && m.id !== 'tw-30',
     explain: L('TW-30 (no Y) and the NTY³ machines both have two upper turrets. Only the NTY³ adds a lower one.', 'TW-30（Y軸なし）とNTY³はどちらも上タレットが2台。下タレットもあるのはNTY³だけです。'),

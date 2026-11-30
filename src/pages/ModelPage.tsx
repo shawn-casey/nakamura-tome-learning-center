@@ -21,7 +21,7 @@ function legendItems(config: Config) {
   for (const u of config.units) {
     const ch = u.ch;
     if (!ch) {
-      items.push({ key: 'fixed', label: <strong>{t('Fixed turret, index only', '固定タレット（割出しのみ）')}</strong>, active: { focus: ['fixed', 'units'], motion: null } });
+      items.push({ key: 'fixed', label: <strong>{t('Fixed turret, index only', '割出し専用の固定タレット')}</strong>, active: { focus: ['fixed', 'units'], motion: null } });
       continue;
     }
     const all = (['X', 'Y', 'Z'] as Axis[]).filter((a) => u.axes.includes(a) || u.optionalAxes?.includes(a));
@@ -45,7 +45,7 @@ function legendItems(config: Config) {
   }
   if (config.right.spindle !== 'none') {
     const z = config.right.zLabel ?? (config.right.spindle === 'sub' ? 'B' : 'B2');
-    items.push({ key: 'R', label: <strong>{config.right.spindle === 'sub' ? t('Sub spindle', 'サブ主軸') : t('R-spindle', 'R主軸')}</strong>, active: { focus: ['R'], motion: null } });
+    items.push({ key: 'R', label: <strong>{config.right.spindle === 'sub' ? t('Sub spindle', '又兵衛') : t('R-spindle', 'R側主軸')}</strong>, active: { focus: ['R'], motion: null } });
     items.push({ key: 'B2', label: <span className="ax ax-z">{z}</span>, active: { focus: ['B2'], motion: 'B2' } });
     if (config.right.x3) items.push({ key: 'X3', label: <span className="ax ax-x">X3</span>, active: { focus: ['X3'], motion: 'X3' } });
   }
@@ -59,8 +59,8 @@ function optionRows(m: Model): ModelOption[] {
   const flexPlus = m.id === 'nt-flex' ? L('NT-Flex+ spec', 'NT-Flex+仕様') : undefined;
   if (f.upperY === 'op') rows.push({ name: L('Y-axis on the upper turret', '上タレットのY軸'), level: 'op' });
   if (f.lowerY === 'op') rows.push({ name: L('Y-axis on the lower turret', '下タレットのY軸'), level: 'op', note: flexPlus });
-  if (f.x3 === 'op') rows.push({ name: L('X-axis on the right spindle (X3)', 'R主軸のX軸（X3）'), level: 'op', note: flexPlus });
-  if (f.rSpindleKind === 'Sub') rows.push({ name: L('Sub spindle', 'サブ主軸'), level: f.rSpindle === 'std' ? 'std' : 'op' });
+  if (f.x3 === 'op') rows.push({ name: L('X-axis on the right spindle (X3)', 'R側主軸のX軸（X3）'), level: 'op', note: flexPlus });
+  if (f.rSpindleKind === 'Sub') rows.push({ name: L('Sub spindle', '又兵衛（R側主軸）'), level: f.rSpindle === 'std' ? 'std' : 'op' });
   if (f.turretCount.includes('op.')) rows.push({ name: L('Second lower turret', '2台目の下タレット'), level: 'op', note: L('JX-250W', 'JX-250W') });
   const manual = m.options ?? [];
   if (f.tailstock !== 'none' && !manual.some((o) => o.tailstock))
@@ -118,10 +118,10 @@ export default function ModelPage() {
             {model.isNew && <span className="pill pill-new">{t('New', '新機種')}</span>}
           </h1>
           <p className="lead">{tr(model.summary)}</p>
-          {model.tagline && (
+          {(t(model.tagline, model.taglineJa ?? model.tagline)) && (
             <p className="tagline">
-              <q>{model.tagline}</q>
-              <span className="tagline-src">nakamura-tome.com</span>
+              <q>{t(model.tagline, model.taglineJa ?? model.tagline)}</q>
+              <span className="tagline-src">{model.taglineJa ? t('nakamura-tome.com', 'nakamura-tome.co.jp') : 'nakamura-tome.com'}</span>
             </p>
           )}
         </div>
@@ -156,7 +156,7 @@ export default function ModelPage() {
             focus={active?.focus ?? null}
             motion={active?.motion ?? null}
           />
-          <div className="legend" role="group" aria-label={t('Highlight part of the layout', '構成の一部を強調表示')} onMouseLeave={() => setHover(null)}>
+          <div className="legend" role="group" aria-label={t('Highlight part of the layout', '構成の一部を強調表示する')} onMouseLeave={() => setHover(null)}>
             {items.map((it) => (
               <button
                 key={it.key}
@@ -171,7 +171,7 @@ export default function ModelPage() {
               </button>
             ))}
           </div>
-          <p className="legend-hint">{t('Hover or tap an axis to see how that unit moves.', '軸にカーソルを合わせるかタップすると、そのユニットの動きが見られます。')}</p>
+          <p className="legend-hint">{t('Hover or tap an axis to see how that unit moves.', '軸の名前にカーソルを合わせる（またはタップする）と、そのユニットの動きを表示します。')}</p>
           {config.note && <p className="note">{tr(config.note)}</p>}
         </div>
 
@@ -210,9 +210,9 @@ export default function ModelPage() {
                   <td>R</td>
                   <td>
                     {config.right.spindle === 'opposed'
-                      ? t('Opposed spindle', '対向主軸')
+                      ? t('Opposed spindle', '対向主軸（R側主軸）')
                       : config.right.spindle === 'sub'
-                        ? t(`Sub spindle${config.optional ? ' (op.)' : ''}`, `サブ主軸${config.optional ? '（op.）' : ''}`)
+                        ? t(`Sub spindle${config.optional ? ' (op.)' : ''}`, `又兵衛（R側主軸）${config.optional ? '（op.）' : ''}`)
                         : config.right.tailstock
                           ? t(`Tailstock${config.right.tailstock === 'op' ? ' (op.)' : ''}`, `テールストック${config.right.tailstock === 'op' ? '（op.）' : ''}`)
                           : t('Nothing', 'なし')}

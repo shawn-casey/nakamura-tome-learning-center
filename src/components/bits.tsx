@@ -31,7 +31,7 @@ export function featurePills(m: Model): { text: string; tone?: 'green' }[] {
   const f = features(m);
   const out: { text: string; tone?: 'green' }[] = [];
   if (f.toolSpindle) out.push({ text: t('Tool spindle, B1', '工具主軸・B1') });
-  if (f.b1Kind === 'turret') out.push({ text: t('B1 turret', 'B1タレット') });
+  if (f.b1Kind === 'turret') out.push({ text: t('B1 turret', 'B軸タレット') });
   const base = baseVariant(m);
   const turrets = base.units.filter((u) => u.type === 'turret' || u.type === 'b-turret');
   if (f.toolSpindle && turrets.length) {
@@ -45,10 +45,10 @@ export function featurePills(m: Model): { text: string; tone?: 'green' }[] {
   if (f.upperY !== 'none') out.push({ text: f.upperY === 'op' ? t('Upper Y op.', '上Y軸 op.') : t('Upper Y', '上Y軸') });
   if (f.lowerY !== 'none') out.push({ text: f.lowerY === 'op' ? t('Lower Y op.', '下Y軸 op.') : t('Lower Y', '下Y軸') });
   if (!f.toolSpindle && f.upperY === 'none' && f.lowerY === 'none') out.push({ text: t('No Y', 'Y軸なし') });
-  if (f.x3 !== 'none') out.push({ text: f.x3 === 'op' ? t('X3 (spec)', 'X3（仕様）') : 'X3', tone: 'green' });
-  if (f.rSpindleKind === 'Sub') out.push({ text: f.rSpindle === 'std' ? t('Sub spindle', 'サブ主軸') : t('Sub spindle op.', 'サブ主軸 op.') });
+  if (f.x3 !== 'none') out.push({ text: f.x3 === 'op' ? t('X3 (spec)', 'X3（仕様による）') : 'X3', tone: 'green' });
+  if (f.rSpindleKind === 'Sub') out.push({ text: f.rSpindle === 'std' ? t('Sub spindle', '又兵衛') : t('Sub spindle op.', '又兵衛 op.') });
   if (f.fixedTurret) out.push({ text: t('Fixed turret', '固定タレット') });
-  if (f.mirror === 'std') out.push({ text: t('Upper turret right', '上タレット右') });
+  if (f.mirror === 'std') out.push({ text: t('Upper turret right', '上タレット右側') });
   return out;
 }
 

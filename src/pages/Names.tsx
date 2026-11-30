@@ -31,7 +31,7 @@ const SERIES_PART: Record<string, Part[]> = {
   ],
   NTJ: [
     { text: 'NT', meaning: L('Nakamura-Tome.', '中村留（Nakamura-Tome）。'), source: 'aid' },
-    { text: 'J', meaning: L('Swiveling B-axis turret (B1). Think “J for joint”.', 'B軸旋回タレット（B1）。「J＝joint（関節）」で覚える。'), source: 'aid' },
+    { text: 'J', meaning: L('Swiveling B-axis turret (B1). Think “J for joint”.', 'B軸タレット（B1）。「J＝joint（関節）」で覚える。'), source: 'aid' },
   ],
   FLEX: [
     { text: 'NT', meaning: L('Nakamura-Tome.', '中村留（Nakamura-Tome）。'), source: 'aid' },
@@ -56,13 +56,13 @@ function decode(label: string): Part[] {
   const num = m.plainName.match(/-(\d+)/)?.[1];
   if (num) parts.push({ text: num, meaning: L('Size class inside the series. Bigger number, bigger machine. Not a dimension.', 'シリーズ内のサイズ。数字が大きいほど大きい機械。寸法ではない。'), source: 'aid' });
   const rest = m.plainName.replace(/^.*?-\d+/, '');
-  if (rest.includes('X2')) parts.push({ text: 'X²', meaning: L('The sub spindle has its own X (X3) and Z.', 'サブ主軸に専用のX（X3）とZ。'), source: 'aid' });
+  if (rest.includes('X2')) parts.push({ text: 'X²', meaning: L('The sub spindle has its own X (X3) and Z.', 'R側主軸に専用のX軸（X3）とZ軸。'), source: 'aid' });
   if (rest.includes('II')) parts.push({ text: 'II', meaning: L('Mk 2: the second generation of that model.', 'Mk 2：その機種の第2世代。'), source: 'fact' });
   if (rest.endsWith('L')) parts.push({ text: 'L', meaning: L('Long bed: more distance between spindles or centers.', 'ロングベッド：主軸間またはセンター間の距離が長い。'), source: 'fact' });
-  if (rest.endsWith('V')) parts.push({ text: 'V', meaning: L('The speed generation. ChronoCut, “Faster than the fastest”.', 'スピード世代。クロノカット搭載、「Faster than the fastest」。'), source: 'fact' });
-  if (entry.extra === 'S') parts.push({ text: 'S', meaning: L('Single lower turret.', '下タレット1台。'), source: 'fact' });
-  if (entry.extra === 'W') parts.push({ text: 'W', meaning: L('Two lower turrets (adds the left one).', '下タレット2台（左の1台を追加）。'), source: 'fact' });
-  if (entry.extra === '+') parts.push({ text: '+', meaning: L('X3 on the R-spindle, Y on the lower turret, optional NC tailstock.', 'R主軸のX3、下タレットのY軸、オプションのNCテールストック。'), source: 'fact' });
+  if (rest.endsWith('V')) parts.push({ text: 'V', meaning: L('The speed generation. ChronoCut, “Faster than the fastest”.', '速さに特化したVシリーズ。クロノカット搭載、「最速の、その先へ。」'), source: 'fact' });
+  if (entry.extra === 'S') parts.push({ text: 'S', meaning: L('Single lower turret.', '下タレット1台（シングル）。'), source: 'fact' });
+  if (entry.extra === 'W') parts.push({ text: 'W', meaning: L('Two lower turrets (adds the left one).', '下タレット2台（L側の1台を追加）。'), source: 'fact' });
+  if (entry.extra === '+') parts.push({ text: '+', meaning: L('X3 on the R-spindle, Y on the lower turret, optional NC tailstock.', 'R側主軸のX軸（X3）、下タレットのY軸、オプションの退避式NCテールストック。'), source: 'fact' });
   return parts;
 }
 
@@ -92,7 +92,7 @@ export default function Names() {
               way to remember it, not an official meaning. II means Mk 2, the second generation.
             </>,
             <>
-              機種名の多くは、見るところさえ分かれば構成を教えてくれます。<span className="pill pill-src aid">覚え方</span>
+              機種名の多くは、見るべきところが分かれば構成を表しています。<span className="pill pill-src aid">覚え方</span>
               のタグが付いたものは覚えるための目安で、公式の意味ではありません。IIはMk 2（第2世代）を表します。
             </>,
           )}
@@ -130,7 +130,7 @@ export default function Names() {
       <section className="section" style={{ paddingBottom: 0 }}>
         <div className="section-head">
           <h2>{t('Flashcards', 'フラッシュカード')}</h2>
-          <p>{t('Tap the card to flip it.', 'カードをタップすると裏返ります。')}</p>
+          <p>{t('Tap the card to flip it.', 'カードをクリック（タップ）すると裏返ります。')}</p>
         </div>
         <div className="flash">
           <div

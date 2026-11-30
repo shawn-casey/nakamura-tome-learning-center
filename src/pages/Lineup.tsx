@@ -13,7 +13,7 @@ const MATRIX_COLS = [
   { id: 'upperY', label: L('Upper Y', '上Y軸'), filters: ['upper-y'] },
   { id: 'lowerY', label: L('Lower Y', '下Y軸'), filters: ['lower-y'] },
   { id: 'b1', label: L('B1', 'B1'), filters: ['b1', 'b1-turret', 'tool-spindle'] },
-  { id: 'r', label: L('R-spindle (B2)', 'R主軸（B2）'), filters: ['sub'] },
+  { id: 'r', label: L('R-spindle (B2)', 'R側主軸（B2）'), filters: ['sub'] },
   { id: 'x3', label: L('X3', 'X3'), filters: ['x3'] },
   { id: 'ts', label: L('Tailstock', 'テールストック'), filters: ['tailstock'] },
   { id: 'pc', label: L('Upper turret right', '上タレット右'), filters: ['mirror'] },
@@ -58,7 +58,7 @@ export default function Lineup() {
         <p className="lead">
           {t(
             `All ${MODELS.length} machines, grouped by family and series. Filter by feature to answer questions like “which ones have X3?”, or switch to the matrix to compare everything at once.`,
-            `現行${MODELS.length}機種を、タイプとシリーズごとに並べています。「X3があるのは？」といった疑問は特徴で絞り込み、まとめて比べるときは一覧表に切り替えます。`,
+            `現行${MODELS.length}機種を、タイプ・シリーズ別に掲載しています。「X3があるのはどれ？」といった疑問は特徴で絞り込み、全体を比べるときは一覧表に切り替えてください。`,
           )}
         </p>
       </div>
@@ -214,7 +214,7 @@ function MatrixGroup({ name, models, hl, onOpen }: { name: string; models: Model
             </td>
             {cell('upper', f.upper)}
             {cell('lower', f.lower === '—' ? <span className="muted">—</span> : f.lower)}
-            {cell('upperY', f.toolSpindle ? <span className="muted" title={t('The tool spindle has Y', '工具主軸にはY軸があります')}>{t('Tool spindle', '工具主軸')}</span> : <LevelDot level={f.upperY} />)}
+            {cell('upperY', f.toolSpindle ? <span className="muted" title={t('The tool spindle has Y', '工具主軸はY軸付き')}>{t('Tool spindle', '工具主軸')}</span> : <LevelDot level={f.upperY} />)}
             {cell('lowerY', <LevelDot level={f.lowerY} />)}
             {cell('b1', f.b1Kind ? <span>{f.b1Kind === 'turret' ? t('Turret', 'タレット') : t('Tool spindle', '工具主軸')}</span> : <LevelDot level="none" />)}
             {cell(
@@ -223,7 +223,7 @@ function MatrixGroup({ name, models, hl, onOpen }: { name: string; models: Model
                 <LevelDot level="none" />
               ) : (
                 <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-                  <LevelDot level={f.rSpindle} /> {f.rSpindleKind === 'Opposed' ? t('Opposed', '対向') : f.rSpindleKind === 'Sub' ? t('Sub', 'サブ') : '—'}
+                  <LevelDot level={f.rSpindle} /> {f.rSpindleKind === 'Opposed' ? t('Opposed', '対向') : f.rSpindleKind === 'Sub' ? t('Sub', '又兵衛') : '—'}
                 </span>
               ),
             )}

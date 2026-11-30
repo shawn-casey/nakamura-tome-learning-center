@@ -18,9 +18,9 @@ export const CALLS: JudgmentCall[] = [
   },
   {
     id: 'rx-50',
-    title: L('"NTRX50" → RX-50; right-spindle movement', '「NTRX50」→ RX-50、R主軸の動き'),
-    decision: L('Listed as RX-50. "NTRX-50" is accepted when you type answers. Drawn with B2 only on the right spindle.', 'RX-50として掲載。回答入力では「NTRX-50」も正解扱い。R主軸はB2軸のみで描画。'),
-    why: L('The Oct 2026 announcement and product pages call it RX-50. They describe a turret-less layout with opposed spindles but don\'t say whether the right spindle travels in X.', '2026年10月の発表と製品ページではRX-50。タレットなし・対向主軸の構成とあるが、R主軸がX方向に動くかは書かれていない。'),
+    title: L('"NTRX50" → RX-50; right-spindle movement', '「NTRX50」→ RX-50、R側主軸の動き'),
+    decision: L('Listed as RX-50. "NTRX-50" is accepted when you type answers. Drawn with B2 only on the right spindle.', 'RX-50として掲載。回答入力では「NTRX-50」も正解扱い。R側主軸はB2軸のみで描画。'),
+    why: L('The Oct 2026 announcement and product pages call it RX-50. They describe a turret-less layout with opposed spindles but don\'t say whether the right spindle travels in X.', '2026年10月の発表と製品ページではRX-50。タレットなし・対向主軸の構成とあるが、R側主軸がX方向に動くかは書かれていない。'),
   },
   {
     id: 'tw-8',
@@ -31,7 +31,7 @@ export const CALLS: JudgmentCall[] = [
   {
     id: 'tw-30',
     title: L('TW-30 axes', 'TW-30の軸構成'),
-    decision: L('CH1: X/Z. CH2: X only. Right spindle: Z travel (RZ). No Y anywhere.', 'CH1：X/Z、CH2：Xのみ、R主軸：Z方向移動（RZ）。Y軸はどこにもない。'),
+    decision: L('CH1: X/Z. CH2: X only. Right spindle: Z travel (RZ). No Y anywhere.', 'CH1：X/Z、CH2：Xのみ、R側主軸：Z方向移動（RZ）。Y軸はどこにもない。'),
     why: L('Taken from team notes. The catalog only lists the RZ-axis stroke, so the per-turret axes still need checking against the TW-30 catalog.', 'チームのメモによる。カタログにはRZ軸のストロークしか載っていないため、タレットごとの軸はTW-30のカタログで要確認。'),
   },
   {
@@ -67,8 +67,8 @@ export const CALLS: JudgmentCall[] = [
   {
     id: 'sc100x2',
     title: L('SC-100X² layout', 'SC-100X²の構成'),
-    decision: L('One Y-axis turret, a fixed lower turret (indexes only, no axis travel), and a sub spindle with X3 and Z as standard.', 'Y軸付きタレット1台、固定下タレット（割出しのみ・軸移動なし）、X3とZを持つサブ主軸を標準とする。'),
-    why: L('The catalog lists a lower "flexible special design turret / 9", the team marks it "Fix" (confirmed: it is a turret that indexes but does not move), and the English product page says X and Z are standard on the R-spindle. The Japanese machine list doesn\'t include SC-100X²; it is kept because the English site does.', 'カタログには下部の専用設計タレット（9本）があり、チームのメモでは「Fix」（割出しはするが移動しないタレットと確認済み）。英語の製品ページにはR主軸のX・Zが標準とある。日本語の機種一覧にSC-100X²はないが、英語サイトにあるため掲載。'),
+    decision: L('One Y-axis turret, a fixed lower turret (indexes only, no axis travel), and a sub spindle with X3 and Z as standard.', 'Y軸付きタレット1台、固定下タレット（割出しのみ・軸移動なし）、X3とZを持つ又兵衛（R側主軸）を標準とする。'),
+    why: L('The catalog lists a lower "flexible special design turret / 9", the team marks it "Fix" (confirmed: it is a turret that indexes but does not move), and the English product page says X and Z are standard on the R-spindle. The Japanese machine list doesn\'t include SC-100X²; it is kept because the English site does.', 'カタログには下部の専用設計タレット（9本）があり、チームのメモでは「Fix」（割出しはするが移動しないタレットと確認済み）。英語の製品ページにはR側主軸のX・Zが標準とある。日本語の機種一覧にSC-100X²はないが、英語サイトにあるため掲載。'),
   },
   {
     id: 'single-y',
@@ -92,30 +92,30 @@ export const CALLS: JudgmentCall[] = [
     id: 'positions',
     title: L('Where turrets are drawn', 'タレットの描画位置'),
     decision: L('Upper vs lower is meaningful everywhere. Left vs right is drawn from the Options Guide and catalog: which spindle each turret mainly serves.', '上下の区別はすべての機種で意味がある。左右はオプション説明書とカタログに基づき、各タレットが主にどちらの主軸を加工するかで描く。'),
-    why: L('A turret travels the whole Z stroke, but each one sits on one side of the machine. On the WY-100V the lower turret serves the left spindle; on the WT-100 it serves the right.', 'タレットはZストローク全体を移動するが、それぞれ機械の片側に配置されている。WY-100Vの下タレットはL主軸、WT-100ではR主軸を担当する。'),
+    why: L('A turret travels the whole Z stroke, but each one sits on one side of the machine. On the WY-100V the lower turret serves the left spindle; on the WT-100 it serves the right.', 'タレットはZストローク全体を移動するが、それぞれ機械の片側に配置されている。WY-100Vの下タレットはL側主軸、WT-100ではR側主軸を担当する。'),
   },
   {
     id: 'b2-names',
-    title: L('Right-spindle Z travel is drawn as B2', 'R主軸のZ方向移動はB2と表記'),
-    decision: L('Drawn as B2 everywhere, except TW-30 (RZ) and the SC/AS sub spindle (B), where the catalog uses those names.', 'すべてB2で表記。ただしカタログが別名を使うTW-30（RZ）とSC/ASのサブ主軸（B）は除く。'),
-    why: L('The General Catalog uses "B2-axis slide travel" for twin-spindle machines. Distributor sheets sometimes write "B".', '総合カタログでは2スピンドル機のR主軸の移動量をB2軸として記載している。販売店の資料では「B」と書くこともある。'),
+    title: L('Right-spindle Z travel is drawn as B2', 'R側主軸のZ方向移動はB2と表記'),
+    decision: L('Drawn as B2 everywhere, except TW-30 (RZ) and the SC/AS sub spindle (B), where the catalog uses those names.', 'すべてB2で表記。ただしカタログが別名を使うTW-30（RZ）とSC/ASの又兵衛（R側主軸）（B）は除く。'),
+    why: L('The General Catalog uses "B2-axis slide travel" for twin-spindle machines. Distributor sheets sometimes write "B".', '総合カタログでは2スピンドル機のR側主軸の移動量をB2軸として記載している。販売店の資料では「B」と書くこともある。'),
   },
   {
     id: 'x3-meaning',
     title: L('X3 means different things on different machines', 'X3の意味は機種によって違う'),
-    decision: L('X3 on the right spindle (JX-50, SC-100X², NT-Flex+) is taught separately from X3 on a third turret (NTY³ CH3, JX-250W).', 'R主軸のX3（JX-50、SC-100X²、NT-Flex+）と、3台目のタレットのX3（NTY³のCH3、JX-250W）は分けて教える。'),
+    decision: L('X3 on the right spindle (JX-50, SC-100X², NT-Flex+) is taught separately from X3 on a third turret (NTY³ CH3, JX-250W).', 'R側主軸のX3（JX-50、SC-100X²、NT-Flex+）と、3台目のタレットのX3（NTY³のCH3、JX-250W）は分けて教える。'),
     why: L('Axis numbers follow the control channels of that machine. Always read the axis list of the model you are working on.', '軸番号はその機械の制御系統に従う。必ず対象機種の軸一覧を確認すること。'),
   },
   {
     id: 'wy-sides',
     title: L('Which side the WY turrets are on', 'WYのタレットの左右'),
     decision: L('WY-100V and WY-150V: upper turret on the right, lower turret on the left, as standard. WY-250L and every WT: upper left, lower right. No separate "parts catcher layout".', 'WY-100VとWY-150Vは標準で上タレットが右、下タレットが左。WY-250LとすべてのWTは上が左、下が右。「パーツキャッチャ用の配置」という別構成はない。'),
-    why: L('The Options Guide (Ver.4.0) shows this in three places: the parts catcher overview drawings, the drill-breakage table (lower turret works on the L spindle on WY-100V / WY-150) and the home-mark table (R-upper and L-lower on WY-100II / WY-150). The General Catalog\'s two WY / WT pictograms are these two layouts. WY-150V is assumed to keep the WY-150 layout. Tell us if a parts catcher option really swaps the turrets on a specific model.', 'オプション説明書（Ver.4.0）の3か所で確認できる：パーツキャッチャ一覧の配置図、ドリル破損検知の適応機種表（WY-100V／WY-150では下タレットがL主軸側）、原点合いマークの適応機種表（WY-100II／WY-150ではR側アッパーとL側ロア）。総合カタログのWY／WTの2種類のピクトグラムはこの2つの配置。WY-150VはWY-150の配置を引き継ぐものとした。特定の機種でパーツキャッチャのオプションにより実際にタレットが入れ替わる場合は知らせてください。'),
+    why: L('The Options Guide (Ver.4.0) shows this in three places: the parts catcher overview drawings, the drill-breakage table (lower turret works on the L spindle on WY-100V / WY-150) and the home-mark table (R-upper and L-lower on WY-100II / WY-150). The General Catalog\'s two WY / WT pictograms are these two layouts. WY-150V is assumed to keep the WY-150 layout. Tell us if a parts catcher option really swaps the turrets on a specific model.', 'オプション説明書（Ver.4.0）の3か所で確認できる：パーツキャッチャ一覧の配置図、ドリル破損検知の適応機種表（WY-100V／WY-150では下タレットがL側）、原点合いマークの適応機種表（WY-100II／WY-150ではR側アッパーとL側ロア）。総合カタログのWY／WTの2種類のピクトグラムはこの2つの配置。WY-150VはWY-150の配置を引き継ぐものとした。特定の機種でパーツキャッチャのオプションにより実際にタレットが入れ替わる場合は知らせてください。'),
   },
   {
     id: 'nty3-sides',
     title: L('NTY³ lower turret side', 'NTY³の下タレットの位置'),
-    decision: L('NTY³-100V and NTY³-150V: lower turret under the left spindle. NTY³-250: under the right spindle.', 'NTY³-100VとNTY³-150Vは下タレットがL主軸側、NTY³-250はR主軸側。'),
+    decision: L('NTY³-100V and NTY³-150V: lower turret under the left spindle. NTY³-250: under the right spindle.', 'NTY³-100VとNTY³-150Vは下タレットがL側、NTY³-250はR側。'),
     why: L('From the Options Guide drawings and home-mark table (L-lower on NTY3-100 / 150, R-lower on NTY3-250). The V models are assumed to keep the layout of the machines they replace.', 'オプション説明書の図と原点合いマークの表による（NTY3-100／150はL側ロア、NTY3-250はR側ロア）。V機は前機種の配置を引き継ぐものとした。'),
   },
   {

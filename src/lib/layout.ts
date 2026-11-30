@@ -15,7 +15,7 @@ function optionSwitches(config: Config): OptionSwitch[] {
   config.units.forEach((u, i) => {
     (u.optionalAxes ?? []).forEach((ax) => {
       out.push({
-        note: L(`${ax}${chNum(u.ch)} (op.)`, `${ax}${chNum(u.ch)}（op.）`),
+        note: L(`${ax}${chNum(u.ch)} (op.)`, `${ax}${chNum(u.ch)}軸（op.）`),
         apply: (units) => {
           units[i].axes = sortAxes([...units[i].axes, ax]);
         },
@@ -23,7 +23,7 @@ function optionSwitches(config: Config): OptionSwitch[] {
     });
   });
   if (config.right.x3 === 'op') {
-    out.push({ note: L('X3 on R-spindle (op.)', 'R主軸のX3（op.）'), apply: (_u, r) => void (r.x3 = true) });
+    out.push({ note: L('X3 on R-spindle (op.)', 'R側主軸のX3（op.）'), apply: (_u, r) => void (r.x3 = true) });
   }
   return out;
 }
@@ -192,7 +192,7 @@ export function features(model: Model): Features {
   const describe = (us: ConcreteUnit[]) => {
     if (us.length === 0) return '—';
     if (us.some((u) => u.type === 'tool-spindle')) return t('Tool spindle', '工具主軸');
-    if (us.some((u) => u.type === 'b-turret')) return t('B-axis turret', 'B軸旋回タレット');
+    if (us.some((u) => u.type === 'b-turret')) return t('B-axis turret', 'B軸タレット');
     if (us.some((u) => u.type === 'fixed-turret')) return t('Fixed turret', '固定タレット');
     if (us.length > 1) return t(`${us.length} turrets`, `タレット${us.length}台`);
     if (us[0].slot === 'center') return t('Turret', 'タレット');
@@ -240,9 +240,9 @@ export interface FeatureFilter {
 }
 
 export const FILTERS: FeatureFilter[] = [
-  { id: 'x3', label: L('X3 on the right spindle', 'R主軸のX3'), short: L('X3 on R-spindle', 'R主軸X3'), test: (m) => features(m).x3, pred: (v) => v.right.x3 },
-  { id: 'b1', label: L('B1 swivel axis', 'B1旋回軸'), short: L('B1 swivel', 'B1旋回'), test: (m) => features(m).b1 },
-  { id: 'b1-turret', label: L('Swiveling B-axis turret', 'B軸旋回タレット'), short: L('B1 turret', 'B1タレット'), test: (m) => (features(m).b1Kind === 'turret' ? 'std' : 'none') },
+  { id: 'x3', label: L('X3 on the right spindle', 'R側主軸のX軸（X3）'), short: L('X3 on R-spindle', 'R側主軸X3'), test: (m) => features(m).x3, pred: (v) => v.right.x3 },
+  { id: 'b1', label: L('B1 swivel axis', 'B1軸（旋回軸）'), short: L('B1 swivel', 'B1軸'), test: (m) => features(m).b1 },
+  { id: 'b1-turret', label: L('Swiveling B-axis turret', 'B軸タレット'), short: L('B1 turret', 'B軸タレット'), test: (m) => (features(m).b1Kind === 'turret' ? 'std' : 'none') },
   { id: 'tool-spindle', label: L('ATC tool spindle', 'ATC工具主軸'), short: L('Tool spindle', '工具主軸'), test: (m) => (features(m).toolSpindle ? 'std' : 'none') },
   {
     id: 'upper-y',
@@ -258,14 +258,14 @@ export const FILTERS: FeatureFilter[] = [
     test: (m) => features(m).lowerY,
     pred: (v) => v.units.some((u) => u.tier === 'lower' && isTurret(u) && u.axes.includes('Y')),
   },
-  { id: 'no-y', label: L('No Y-axis at all', 'Y軸がまったくない'), short: L('No Y', 'Y軸なし'), test: (m) => (variantsOf(m).every((v) => v.units.every((u) => !u.axes.includes('Y'))) ? 'std' : 'none') },
-  { id: 'sub', label: L('Sub spindle', 'サブ主軸'), short: L('Sub spindle', 'サブ主軸'), test: (m) => level(m, (v) => v.right.spindle === 'sub') },
+  { id: 'no-y', label: L('No Y-axis at all', 'Y軸が1つもない'), short: L('No Y', 'Y軸なし'), test: (m) => (variantsOf(m).every((v) => v.units.every((u) => !u.axes.includes('Y'))) ? 'std' : 'none') },
+  { id: 'sub', label: L('Sub spindle', '又兵衛（R側主軸）'), short: L('Sub spindle', '又兵衛'), test: (m) => level(m, (v) => v.right.spindle === 'sub') },
   { id: 'no-turret', label: L('No turret', 'タレットなし'), short: L('No turret', 'タレットなし'), test: (m) => (variantsOf(m)[0].units.some(isTurret) ? 'none' : 'std') },
   { id: 'tailstock', label: L('Tailstock', 'テールストック'), short: L('Tailstock', 'テールストック'), test: (m) => features(m).tailstock },
   {
     id: 'mirror',
     label: L('Upper turret on the right, lower on the left', '上タレットが右、下タレットが左'),
-    short: L('Upper turret right', '上タレット右'),
+    short: L('Upper turret right', '上タレット右側'),
     test: (m) => features(m).mirror,
     pred: (v) => orientation(v.units) === 'mirror',
   },
@@ -338,7 +338,7 @@ export function describeUnit(u: ConcreteUnit): string {
   if (isJa()) {
     const side = u.slot === 'left' ? '（左）' : u.slot === 'right' ? '（右）' : '';
     if (u.type === 'tool-spindle') return '工具主軸（上部）';
-    if (u.type === 'b-turret') return 'B軸旋回タレット（上部）';
+    if (u.type === 'b-turret') return 'B軸タレット（上部）';
     if (u.type === 'fixed-turret') return '固定下タレット（割出しのみ）';
     return `${u.tier === 'upper' ? '上' : '下'}タレット${side}`;
   }

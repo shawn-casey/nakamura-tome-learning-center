@@ -17,7 +17,7 @@ export function PracticeHub() {
         <p className="lead">
           {t(
             'Ten questions a round. The layouts come straight from the lineup data, so every round is different. Scores stay in this browser only.',
-            '1回10問。問題は機種データから毎回作られるので、出題は毎回変わります。スコアはこのブラウザにだけ保存されます。',
+            '1回10問。問題は機種データから自動で作られるため、毎回内容が変わります。スコアはこのブラウザにだけ保存されます。',
           )}
         </p>
       </div>
@@ -29,7 +29,7 @@ export function PracticeHub() {
               <div>
                 <h3>{m.title}</h3>
                 <p>{m.blurb}</p>
-                <div className="best">{best === null ? t('Not played yet', '未挑戦') : t(`Best score ${Math.round(best * 100)}%`, `ベストスコア ${Math.round(best * 100)}%`)}</div>
+                <div className="best">{best === null ? t('Not played yet', '未挑戦') : t(`Best score ${Math.round(best * 100)}%`, `自己ベスト ${Math.round(best * 100)}%`)}</div>
               </div>
               <div className="mode-icon">
                 <MachineDiagram spec={specFromConfig(MODEL_BY_ID[m.icon].configs[0])} variant="mini" label="" />
@@ -122,7 +122,7 @@ function Session({ info, onAgain }: { info: ModeInfo; onAgain: () => void }) {
               ? t('You know these layouts.', 'これらの構成はしっかり身に付いています。')
               : pct >= 60
                 ? t('Close. Read the fixes below, then go again.', 'あと少し。下の解説を読んで、もう一度挑戦しましょう。')
-                : t('Read the fixes below. Each model page shows the full layout.', '下の解説を読みましょう。各機種のページで構成全体を確認できます。')}
+                : t('Read the fixes below. Each model page shows the full layout.', '下の解説を確認しましょう。各機種のページでは構成全体を確認できます。')}
           </p>
           <div className="btn-row" style={{ justifyContent: 'center', marginTop: 24 }}>
             <button className="btn btn-primary" onClick={onAgain}>
