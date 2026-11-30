@@ -239,3 +239,6 @@
 .md-ground-line { stroke: var(--md-ink); stroke-width: 1.6; }
 .md-ground-hatch { fill: none; stroke: var(--md-ink); stroke-width: 1.1; }
 .md--mini .md-axis-ink { stroke-width: 4; }
+/* gizmo: a halo in the sheet colour where Y passes behind X and Z */
+.md-gizmo path.md-halo { fill: none; stroke: var(--md-sheet); stroke-width: 8; stroke-linecap: round; stroke-dasharray: none; }
+.md--mini .md-gizmo path.md-halo { stroke-width: 13; }

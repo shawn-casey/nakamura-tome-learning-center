@@ -7,7 +7,7 @@ interface Saved {
   best: Record<string, number>; // practice mode -> best score 0..1
   lessonDone: number[];
   marks?: Record<string, number>; // other progress marks, e.g. "cut:2", "soft:quiz" -> time
-  name?: string; // name printed on the certificate
+  name?: string; // not used at the moment
   kv?: Record<string, string>; // small saved form drafts
 }
 

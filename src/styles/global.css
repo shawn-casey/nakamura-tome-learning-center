@@ -806,7 +806,7 @@ details.calls[open] summary { margin-bottom: 10px; }
 .role li.done::marker { color: var(--green); }
 .role li.done a::after { content: ' ✓'; color: var(--green); }
 
-/* Progress and certificate */
+/* Progress */
 .lvl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .lvl { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .lvl header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -815,19 +815,6 @@ details.calls[open] summary { margin-bottom: 10px; }
 .lvl ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-3); }
 .lvl li.ok { color: var(--green); }
 .lvl .btn { align-self: start; margin-top: auto; }
-.lvl-done { border-color: var(--accent); }
-.lvl-badge { display: inline-flex; gap: 4px; align-items: center; font: 700 12px var(--font-body); color: var(--accent); }
-.cert-wrap { margin-top: 32px; display: grid; gap: 16px; }
-.cert-tools { display: flex; gap: 16px; align-items: end; flex-wrap: wrap; }
-.cert-tools .field { margin: 0; min-width: 260px; }
-.cert { background: #fff; border: 1px solid var(--line); outline: 6px solid var(--surface-2); outline-offset: -14px; padding: 48px; text-align: center; }
-.cert-empty { opacity: 0.55; }
-.cert img { height: 26px; width: auto; }
-.cert-kicker { color: var(--ink-3); font-size: 13px; margin: 8px 0 18px; }
-.cert h2 { font: 700 28px var(--font-display); margin: 0 0 18px; }
-.cert-name { font: 700 26px var(--font-display); border-bottom: 1px solid var(--ink); display: inline-block; padding: 0 24px 4px; margin: 0 0 14px; }
-.cert ul { list-style: none; padding: 0; margin: 12px 0; font-weight: 700; }
-.cert-date { color: var(--ink-3); font-size: 13px; }
 
 @media (max-width: 1000px) {
   .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -845,12 +832,10 @@ details.calls[open] summary { margin-bottom: 10px; }
   .req-sheet dl > div { grid-template-columns: 1fr; gap: 2px; }
   .news li { grid-template-columns: 1fr; gap: 4px; }
   .field-row { grid-template-columns: 1fr; }
-  .cert { padding: 28px 18px; }
 }
 @media print {
   .site-header, .nav-stack, .site-footer, footer, .no-print { display: none !important; }
   body { background: #fff; }
-  .cert { border: 0; outline: 0; }
   .req { grid-template-columns: 1fr; }
   .req-sheet { border: 0; }
 }

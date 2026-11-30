@@ -232,7 +232,7 @@ export default function MachineDiagram({
             </text>
           </g>
           {title && (
-            <g transform={`translate(${W - 330} ${H - 70})`}>
+            <g transform={`translate(${W - 330} ${H - 62})`}>
               <rect width="308" height="56" className="md-tb-box" />
               <path d="M246 0V56M0 30H246" className="md-tb-line" />
               <text x="10" y="23" className="md-tb-name">
@@ -517,6 +517,9 @@ const BAR_TOP = 56;
 const BAR_BOT = 190;
 const BAR_MID = (BAR_TOP + BAR_BOT) / 2;
 const NECK_W = 14;
+// Where the faces of a 12-sided drum meet, seen from the side, as a fraction of
+// its half height: the faces at 30°, 60° and 90° to the view show as bands.
+const DRUM_EDGES = [-0.732, -0.268, 0.268, 0.732];
 const BOX_W = 56;
 const BOX_H = 88;
 
@@ -550,7 +553,7 @@ function Turret({
   const barX = cx - BAR_W / 2;
   const neckX = bodySide === 'left' ? barX - NECK_W : barX + BAR_W;
   const boxX = bodySide === 'left' ? neckX - BOX_W : neckX + NECK_W;
-  const segs = [1, 2, 3, 4, 5, 6].map((k) => BAR_TOP + (k * (BAR_BOT - BAR_TOP)) / 7);
+  const segs = DRUM_EDGES.map((f) => BAR_MID + f * ((BAR_BOT - BAR_TOP) / 2));
   const rot = tilt ? `rotate(-14 ${cx} ${BAR_MID})` : undefined;
 
   const groundY = BAR_MID - BOX_H / 2 - 5;
@@ -617,7 +620,7 @@ function BTurret({ cx, uid }: { cx: number; uid: string }) {
   const barMidX = barX + BAR_W / 2;
   const len = BAR_BOT - BAR_TOP;
   const top = BT_Y - len / 2;
-  const segs = [1, 2, 3, 4, 5, 6].map((k) => top + (k * len) / 7);
+  const segs = DRUM_EDGES.map((f) => top + len / 2 + f * (len / 2));
   const bot = top + len;
   return (
     <g transform={`rotate(${BT_TILT} ${cx} ${BT_Y})`}>
@@ -753,7 +756,21 @@ function Gizmo({
   return (
     <g className="md-gizmo">
       <circle cx={gx} cy={gy} r={mini ? 4 : 3} className="md-gizmo-dot" />
-      {all.map((ax) => {
+      {/* Y is the depth axis: draw it first, then a halo in the sheet colour under X and Z,
+          so Y reads as passing behind them instead of tangling with them */}
+      {[...all.filter((ax) => ax === 'Y'), 'halo' as const, ...all.filter((ax) => ax !== 'Y')].map((ax) => {
+        if (ax === 'halo') {
+          if (!all.includes('Y')) return null;
+          return (
+            <g key="halo">
+              {all
+                .filter((a) => a !== 'Y')
+                .map((a) => (
+                  <path key={a} d={seg(a).d} className={`md-halo md-part${dim([ch ?? '', `${ch}.${a}`, `axis-${a}`])}`} />
+                ))}
+            </g>
+          );
+        }
         const s = seg(ax);
         const opt = optAxes.includes(ax);
         const k = ax.toLowerCase();

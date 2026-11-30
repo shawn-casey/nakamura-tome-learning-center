@@ -60,8 +60,8 @@ const steps = (): Step[] => [
     body: t(
       <>
         <p>
-          A turret is drawn as the tall turret head with its tool stations, a short neck, and the housing box. The tool at the
-          end of the head points at the centerline.
+          A turret is a 12-sided drum. From the front you see its side: a tall block with bands where the faces meet, a short
+          neck, and the housing that turns it. Only the tool in the cutting position is drawn, pointing at the centerline.
         </p>
         <p>
           Each unit runs on its own control channel: <strong>CH1</strong>, <strong>CH2</strong>, <strong>CH3</strong>. On the
@@ -70,7 +70,7 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          タレットは、工具ステーションが並ぶ縦長のヘッド、首部、本体ボックスで描いています。ヘッド先端の工具は主軸中心線を向いています。
+          タレットは12角形のドラムです。正面からはその側面が見え、面の境目に帯がある縦長のブロック、首部、ドラムを回す本体として描いています。描いている工具は加工位置の1本だけで、主軸中心線を向いています。
         </p>
         <p>
           各ユニットは、それぞれ独立した制御系統で動きます（<strong>CH1</strong>、<strong>CH2</strong>、<strong>CH3</strong>＝第1〜第3系統）。3タレットのNTY³では上にCH1とCH2、下にCH3。ATC型複合加工機では工具主軸がCH1です。

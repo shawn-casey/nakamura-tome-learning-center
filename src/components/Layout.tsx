@@ -49,7 +49,7 @@ export const sections = (): Section[] => [
     match: ["/practice", "/progress"],
     pages: [
       { to: "/practice", label: t("Practice", "練習問題") },
-      { to: "/progress", label: t("Progress & certificate", "進捗と修了証") },
+      { to: "/progress", label: t("Your progress", "学習の進み具合") },
     ],
   },
 ];

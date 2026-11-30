@@ -65,7 +65,7 @@ The top bar has six sections (Machines, Cutting, Software, Find a machine, Sales
 | Software | `#/software` | NT Smart X functions, ChronoCut, Triangle Cut, programming software, solutions; what / prevents / one-line pitch / source |
 | Find a machine | `#/find` | Part questionnaire plus optional STEP/IGES file read in the browser (occt-import-js, LGPL-2.1, served from `public/occt/`); ranked shortlist with reasons |
 | Sales tools | `#/sales/<tab>` | Compare (3 machines side by side), machine intros to copy in EN/JA, glossary, bilingual time study request sheet, new launches |
-| Progress | `#/progress` | Four levels from this browser's progress and a printable certificate |
+| Progress | `#/progress` | What this browser has covered in each area; nothing is graded |
 | About | `#/about` | Sources and every judgment call |
 | Gallery | `#/gallery` | Every spec of every machine on one page, for reviewing the drawings (not linked in the nav) |
 
