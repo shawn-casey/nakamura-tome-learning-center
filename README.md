@@ -50,6 +50,8 @@ The build uses hash routing (`#/lineup`) and relative asset paths, so `dist/` ca
 
 ## What's in it
 
+The top bar has six sections (Machines, Cutting, Software, Find a machine, Sales tools, Practice); sections with several pages get a second row.
+
 | Page | Route | What it does |
 |---|---|---|
 | Home | `#/` | Overview, the four families, quick answers to common questions (X3, B1, lower Y, turret sides…) |
@@ -59,6 +61,11 @@ The build uses hash routing (`#/lineup`) and relative asset paths, so `dist/` ca
 | Options | `#/options` | Parts catchers (A, G, T, grippers, remnant unloading) per machine, what can't be combined, tailstock types |
 | Model names | `#/names` | Name decoder and flashcards; memory aids are tagged as such |
 | Practice | `#/practice` | Name the machine, Name from memory, Build the layout, Feature questions. 10 questions a round, best score kept in this browser |
+| Cutting | `#/cutting` | 7 animated lessons: more tools in the cut, L/R, upper/lower, balanced cut, superimposed (machine view / part view), wait points and time balance |
+| Software | `#/software` | NT Smart X functions, ChronoCut, Triangle Cut, programming software, solutions; what / prevents / one-line pitch / source |
+| Find a machine | `#/find` | Part questionnaire plus optional STEP/IGES file read in the browser (occt-import-js, LGPL-2.1, served from `public/occt/`); ranked shortlist with reasons |
+| Sales tools | `#/sales/<tab>` | Compare (3 machines side by side), machine intros to copy in EN/JA, glossary, bilingual time study request sheet, new launches |
+| Progress | `#/progress` | Four levels from this browser's progress and a printable certificate |
 | About | `#/about` | Sources and every judgment call |
 | Gallery | `#/gallery` | Every spec of every machine on one page, for reviewing the drawings (not linked in the nav) |
 

@@ -10,6 +10,11 @@ import Lineup from './pages/Lineup';
 import ModelPage from './pages/ModelPage';
 import Options from './pages/Options';
 import Names from './pages/Names';
+import Cutting from './pages/Cutting';
+import Software from './pages/Software';
+import Finder from './pages/Finder';
+import Sales from './pages/Sales';
+import Progress from './pages/Progress';
 import { PracticeHub, PracticeSession } from './pages/practice/Practice';
 
 // Hash routing so the built site works from any static host, shared folder or
@@ -44,6 +49,12 @@ export default function App() {
           <Route path="/model/:id" element={<ModelPage />} />
           <Route path="/options" element={<Options />} />
           <Route path="/names" element={<Names />} />
+          <Route path="/cutting" element={<Cutting />} />
+          <Route path="/software" element={<Software />} />
+          <Route path="/find" element={<Finder />} />
+          <Route path="/sales" element={<Sales />} />
+          <Route path="/sales/:tab" element={<Sales />} />
+          <Route path="/progress" element={<Progress />} />
           <Route path="/practice" element={<PracticeHub />} />
           <Route path="/practice/:mode" element={<PracticeSession />} />
           <Route path="/about" element={<About />} />

@@ -1,15 +1,60 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, Link } from "react-router-dom";
+import { Outlet, useLocation, Link } from "react-router-dom";
 import logo from "../assets/nt-logo.png";
 import { setLang, t, useLang } from "../i18n";
 
-const nav = () => [
-  { to: "/basics", label: t("Basics", "図の読み方") },
-  { to: "/lineup", label: t("Lineup", "機種一覧") },
-  { to: "/options", label: t("Options", "オプション") },
-  { to: "/names", label: t("Model names", "機種名の読み方") },
-  { to: "/practice", label: t("Practice", "練習問題") },
+interface Section {
+  id: string;
+  label: string;
+  short?: string; // shorter label for phones
+  to: string;
+  match: string[]; // address prefixes that belong to this section
+  pages: { to: string; label: string; match?: string[] }[];
+}
+
+// Six sections, always visible. Sections with several pages get a second row.
+export const sections = (): Section[] => [
+  {
+    id: "machines",
+    label: t("Machines", "機械"),
+    to: "/basics",
+    match: ["/basics", "/lineup", "/model/", "/options", "/names", "/gallery"],
+    pages: [
+      { to: "/basics", label: t("Basics", "図の読み方") },
+      { to: "/lineup", label: t("Lineup", "機種一覧"), match: ["/lineup", "/model/"] },
+      { to: "/options", label: t("Options", "オプション") },
+      { to: "/names", label: t("Model names", "機種名の読み方") },
+    ],
+  },
+  { id: "cutting", label: t("Cutting", "加工"), to: "/cutting", match: ["/cutting"], pages: [] },
+  { id: "software", label: t("Software", "ソフトウェア"), short: t("Software", "ソフト"), to: "/software", match: ["/software"], pages: [] },
+  { id: "find", label: t("Find a machine", "機種選定"), to: "/find", match: ["/find"], pages: [] },
+  {
+    id: "sales",
+    label: t("Sales tools", "営業ツール"),
+    to: "/sales/compare",
+    match: ["/sales"],
+    pages: [
+      { to: "/sales/compare", label: t("Compare", "比較") },
+      { to: "/sales/pitch", label: t("Machine intros", "機種紹介文") },
+      { to: "/sales/glossary", label: t("Glossary", "用語集") },
+      { to: "/sales/request", label: t("Time study request", "加工検討依頼") },
+      { to: "/sales/news", label: t("New launches", "新製品") },
+    ],
+  },
+  {
+    id: "practice",
+    label: t("Practice", "練習"),
+    to: "/practice",
+    match: ["/practice", "/progress"],
+    pages: [
+      { to: "/practice", label: t("Practice", "練習問題") },
+      { to: "/progress", label: t("Progress & certificate", "進捗と修了証") },
+    ],
+  },
 ];
+
+const inSection = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(p.endsWith("/") ? p : `${p}/`) || (p.endsWith("/") && path.startsWith(p)));
 
 const SITE_EN = "https://www.nakamura-tome.com/";
 const SITE_JA = "https://www.nakamura-tome.co.jp/";
@@ -43,7 +88,8 @@ function LangSwitch({ className = "" }: { className?: string }) {
 export default function Layout() {
   const { pathname } = useLocation();
   const [embedded] = useState(isEmbedded);
-  const NAV = nav();
+  const NAV = sections();
+  const current = NAV.find((s) => inSection(pathname, s.match));
   const site = t(SITE_EN, SITE_JA);
   const siteLabel = t("nakamura-tome.com", "nakamura-tome.co.jp");
 
@@ -78,23 +124,39 @@ export default function Layout() {
           </div>
         </header>
       )}
-      <nav className="nav" aria-label={t("Learning Center", "ラーニングセンター")}>
-        <div className="wrap nav-inner">
-          {NAV.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              // A model page belongs to the lineup, so that tab stays lit there too.
-              className={({ isActive }) =>
-                isActive || (n.to === "/lineup" && pathname.startsWith("/model/")) ? "active" : ""
-              }
-            >
-              {n.label}
-            </NavLink>
-          ))}
-          {embedded && <LangSwitch className="lang-switch--nav" />}
-        </div>
-      </nav>
+      <div className="nav-stack">
+        <nav className="nav" aria-label={t("Learning Center", "ラーニングセンター")}>
+          <div className="wrap nav-inner">
+            {NAV.map((n) => (
+              <Link key={n.id} to={n.to} className={current?.id === n.id ? "active" : ""} aria-current={current?.id === n.id ? "page" : undefined}>
+                {n.short ? (
+                  <>
+                    <span className="lbl-long">{n.label}</span>
+                    <span className="lbl-short">{n.short}</span>
+                  </>
+                ) : (
+                  n.label
+                )}
+              </Link>
+            ))}
+            {embedded && <LangSwitch className="lang-switch--nav" />}
+          </div>
+        </nav>
+        {current && current.pages.length > 1 && (
+          <nav className="subnav" aria-label={current.label}>
+            <div className="wrap subnav-inner">
+              {current.pages.map((p) => {
+                const on = inSection(pathname, p.match ?? [p.to]);
+                return (
+                  <Link key={p.to} to={p.to} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
+                    {p.label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+      </div>
       <main key={pathname} className="page-enter">
         <Outlet />
       </main>
@@ -119,8 +181,8 @@ export default function Layout() {
             <div>
               <h4>{t("Learn", "学ぶ")}</h4>
               <ul>
-                {NAV.slice(0, 4).map((n) => (
-                  <li key={n.to}>
+                {NAV.slice(0, 5).map((n) => (
+                  <li key={n.id}>
                     <Link to={n.to}>{n.label}</Link>
                   </li>
                 ))}

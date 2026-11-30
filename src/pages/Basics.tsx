@@ -235,7 +235,7 @@ const steps = (): Step[] => [
       <>
         <p>
           On three machines the right spindle can also move in X: <strong>JX-50</strong>, <strong>SC-100X²</strong> and{' '}
-          <strong>NT-Flex+</strong>. That axis is <span className="ax ax-x">X3</span>.
+          <strong>NT-Flex+</strong>. That axis is <span className="ax ax-x">X3</span> (the SC-100X² brochure prints it as X2, with Z2 for the spindle's Z).
         </p>
         <p>
           It lets the right spindle line up with a tool on its own while another tool keeps cutting on the left. Nakamura calls that
@@ -244,7 +244,7 @@ const steps = (): Step[] => [
       </>,
       <>
         <p>
-          R側主軸がX方向にも動ける機種が3つあります：<strong>JX-50</strong>、<strong>SC-100X²</strong>、<strong>NT-Flex+</strong>。この軸が<span className="ax ax-x">X3</span>です。
+          R側主軸がX方向にも動ける機種が3つあります：<strong>JX-50</strong>、<strong>SC-100X²</strong>、<strong>NT-Flex+</strong>。この軸が<span className="ax ax-x">X3</span>です（SC-100X²のカタログでは、X2・Z2と表記）。
         </p>
         <p>X3があると、L側で別の工具が加工を続けたまま、R側主軸が自ら工具の位置に合わせて動けます。左右の主軸で、干渉なく同時に加工できます。</p>
       </>,

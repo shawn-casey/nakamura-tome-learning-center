@@ -27,6 +27,7 @@ export interface RightSide {
   x3?: 'std' | 'op'; // right spindle travels in X
   tailstock?: 'std' | 'op';
   zLabel?: string; // how the catalog names the right-spindle Z travel (default B2)
+  xLabel?: string; // how the catalog names the right-spindle X travel (default X3; SC-100X² prints X2)
 }
 
 export interface Config {

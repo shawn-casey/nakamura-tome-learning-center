@@ -1,3 +1,4 @@
+import { MODEL_BY_ID } from '../data/models';
 import { useId } from 'react';
 import type { Axis, Channel, Config, ConcreteRight, ConcreteUnit, Slot, Tier, UnitType, Variant } from '../data/types';
 import { chNum, sortAxes } from '../lib/layout';
@@ -21,6 +22,7 @@ export interface DrawRight {
   x3: 'std' | 'op' | null;
   tailstock: 'std' | 'op' | null;
   zLabel: string;
+  xLabel?: string;
 }
 
 export interface DrawSpec {
@@ -44,11 +46,12 @@ export function specFromConfig(config: Config): DrawSpec {
       x3: config.right.x3 ?? null,
       tailstock: config.right.tailstock ?? null,
       zLabel: config.right.zLabel ?? (config.right.spindle === 'sub' ? 'B' : 'B2'),
+      xLabel: config.right.xLabel,
     },
   };
 }
 
-export function specFromLayout(units: ConcreteUnit[], right: ConcreteRight, zLabel = 'B2'): DrawSpec {
+export function specFromLayout(units: ConcreteUnit[], right: ConcreteRight, zLabel = 'B2', xLabel?: string): DrawSpec {
   return {
     units: units.map((u) => ({ ...u, axes: sortAxes(u.axes), optAxes: [] })),
     right: {
@@ -56,12 +59,17 @@ export function specFromLayout(units: ConcreteUnit[], right: ConcreteRight, zLab
       spindleOptional: false,
       x3: right.x3 ? 'std' : null,
       tailstock: right.tailstock ? 'std' : null,
-      zLabel: right.spindle === 'sub' ? 'B' : zLabel,
+      zLabel: right.spindle === 'sub' && zLabel === 'B2' ? 'B' : zLabel,
+      xLabel,
     },
   };
 }
 
-export const specFromVariant = (v: Variant) => specFromLayout(v.units, v.right);
+export const specFromVariant = (v: Variant) => {
+  // Keep the catalog's own axis names for the right spindle (SC-100X² prints X2/Z2).
+  const right = MODEL_BY_ID[v.modelId]?.configs.find((c) => c.key === v.configKey)?.right;
+  return specFromLayout(v.units, v.right, right?.zLabel ?? 'B2', right?.xLabel);
+};
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -397,7 +405,7 @@ function RightSide({
           <path d={`M748 ${CL - 168}V${CL - 104}`} className="md-axis md-axis-x" markerStart={`url(#arrow-x-${uid})`} markerEnd={`url(#arrow-x-${uid})`} />
           {!mini && (
             <text x="748" y={CL - 178} className="md-axis-label md-label-x" textAnchor="middle">
-              X3{spec.x3 === 'op' ? ' op.' : ''}
+              {spec.xLabel ?? 'X3'}{spec.x3 === 'op' ? ' op.' : ''}
             </text>
           )}
         </g>

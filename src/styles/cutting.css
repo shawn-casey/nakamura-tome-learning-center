@@ -1,0 +1,59 @@
+/* Cutting lessons: schematic scenes and turret timelines */
+.cs { display: block; width: 100%; height: auto; background: #fff; }
+.cs-cl { stroke: #98a1ab; stroke-width: 1; stroke-dasharray: 18 4 3 4; fill: none; }
+.cs-spindle-label { font: 700 22px var(--font-drawing); fill: #fff; }
+.cs-turret-label { font: 700 15px var(--font-drawing); fill: #1b2230; letter-spacing: 0.02em; }
+.cs-turret-sub { font: 500 11px var(--font-body); fill: #6c7684; }
+.cs-axis { stroke-width: 2.2; fill: none; }
+.cs-axis-x { stroke: var(--axis-x); }
+.cs-axis-z { stroke: var(--axis-z); }
+.cs-axis-label { font: 700 13px var(--font-drawing); }
+.cs-axis-label-x { fill: var(--axis-x); }
+.cs-axis-label-z { fill: var(--axis-z); }
+.cs-ghost { stroke: #c8322f; stroke-width: 1; stroke-dasharray: 4 4; fill: none; opacity: 0.6; }
+.cs-trace { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 4; fill: none; }
+.cs-readout { font: 600 13px var(--font-body); fill: #1b2230; }
+
+.cs-controls { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.cs-controls input[type='range'] { flex: 1 1 160px; accent-color: var(--accent); }
+.cs-play { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid var(--line-2); background: #fff; color: var(--ink); cursor: pointer; }
+.cs-play:hover { border-color: var(--ink); }
+.cs-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Timelines */
+.tl { --lane-label: 92px; display: grid; gap: 18px; padding: 18px; background: #fff; }
+.tl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.tl-title { font: 700 14px var(--font-display); color: var(--ink); }
+.tl-cycle { font: 500 13px var(--font-body); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tl-cycle strong { font-size: 17px; color: var(--ink); }
+.tl-lanes { position: relative; display: grid; gap: 4px; }
+.tl-lane { display: grid; grid-template-columns: var(--lane-label) 1fr; align-items: center; gap: 0; }
+.tl-lane-label { font: 600 12px var(--font-body); color: var(--ink-2); padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-track { display: flex; height: 28px; background: var(--surface-2); }
+.tl-op { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border-right: 1px solid #fff; font: 600 11px var(--font-body); color: #fff; white-space: nowrap; }
+.tl-op span { overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.tl-cut { background: #2d55a3; }
+.tl-drill { background: #55657e; }
+.tl-mill { background: #03743a; }
+.tl-transfer { background: #ee8600; }
+.tl-wait { background: repeating-linear-gradient(135deg, #f1d3d2 0 6px, #fbe9e8 6px 12px); color: #a12b28; }
+.tl-playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); pointer-events: none; }
+.tl-legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 18px 16px; background: #fff; font: 500 12px var(--font-body); color: var(--ink-2); }
+.tl-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
+
+/* Lesson extras */
+.say { margin: 18px 0; padding: 14px 16px; background: var(--accent-tint); border-left: 3px solid var(--accent); }
+.say h4 { margin: 0 0 4px; font: 700 13px var(--font-display); color: var(--accent-2); }
+.say p { margin: 0; }
+.fact-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.fact-list li { padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; }
+.fact-list a { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+.mode-table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+.mode-table th, .mode-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.mode-table th { font: 700 13px var(--font-display); background: var(--surface-2); }
+@media (max-width: 760px) {
+  .tl { --lane-label: 64px; padding: 12px; }
+  .tl-op { font-size: 10px; }
+  .cs-controls { padding: 8px 10px; }
+}
+.cs-tool-tag { font: 700 15px var(--font-drawing); fill: #1b2230; }

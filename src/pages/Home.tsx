@@ -4,7 +4,7 @@ import MachineDiagram, { specFromConfig } from '../components/MachineDiagram';
 import { MODELS, MODEL_BY_ID } from '../data/models';
 import { FAMILIES } from '../data/series';
 import { FILTER_BY_ID, answerName } from '../lib/layout';
-import { getBest } from '../lib/storage';
+import { getBest, getLessonDone, getMarks } from '../lib/storage';
 import { modes } from './practice/modes';
 import { L, t, tr } from '../i18n';
 
@@ -12,7 +12,7 @@ const SHOWCASE = [
   { id: 'nty3-150v', config: 'std', caption: L('Three turrets, three Y-axes', '3タレット・3つのY軸') },
   { id: 'jx-250', config: 'W', caption: L('Tool spindle + two lower turrets', '工具主軸＋下タレット2台') },
   { id: 'ntj-100', config: 'std', caption: L('Upper turret swivels on B1', '上タレットがB1軸で旋回') },
-  { id: 'sc-100x2', config: 'std', caption: L('Sub spindle with X3 + fixed turret', 'X軸付きR側主軸＋固定タレット') },
+  { id: 'sc-100x2', config: 'std', caption: L('Sub spindle on X2/Z2 + fixed turret', 'X2・Z2軸のR側主軸＋固定タレット') },
   { id: 'wt-100v', config: 'std', caption: L('Y on the upper turret only', 'Y軸は上タレットのみ') },
 ];
 
@@ -59,19 +59,19 @@ export default function Home() {
         <div className="wrap">
           <div className="hero-grid">
             <div>
-              <h1>{t('Read any Nakamura‑Tome layout', '中村留の機械構成を読み解く')}</h1>
+              <h1>{t('Learn Nakamura‑Tome, machine by machine', '中村留を、機械から学ぶ')}</h1>
               <p className="lead">
                 {t(
-                  `Where the turrets sit, which axes each one has, and how to tell the ${MODELS.length} machines in the current lineup apart. Learn the drawing in a few minutes, then practice until you can name a machine from it.`,
-                  `タレットの配置、各ユニットの軸、現行${MODELS.length}機種の見分け方を学べます。図の読み方は数分で覚えられます。あとは図を見て機種名が言えるまで練習しましょう。`,
+                  `Read the layout of all ${MODELS.length} current machines, see how several turrets cut at once, learn the software, and match a customer's part to a machine.`,
+                  `現行${MODELS.length}機種の構成の読み方から、複数タレットの同時加工、ソフトウェア、お客様のワークに合う機種選びまでを学べます。`,
                 )}
               </p>
               <div className="btn-row">
                 <Link to="/basics" className="btn btn-primary">
                   {t('Learn the basics', '図の読み方を学ぶ')}
                 </Link>
-                <Link to="/lineup" className="btn btn-outline-light">
-                  {t('Browse the lineup', '機種一覧を見る')}
+                <Link to="/cutting" className="btn btn-outline-light">
+                  {t('How several turrets cut at once', '複数タレットの同時加工')}
                 </Link>
               </div>
             </div>
@@ -108,7 +108,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section">
+      <RolePaths />
+
+      <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <div className="section-head">
             <h2>{t('Four families', '4つの機種タイプ')}</h2>
@@ -206,5 +208,83 @@ export default function Home() {
         </div>
       </section>
     </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Where to start: a short path for each role, with ticks from this browser's progress.
+function RolePaths() {
+  const marks = getMarks();
+  const basics = getLessonDone().length >= 9;
+  const cut = [0, 1, 2, 3, 4, 5, 6].every((i) => marks[`cut:${i}`]);
+  const soft = ['soft:q1', 'soft:q2', 'soft:q3'].every((k) => marks[k]);
+  const step = (to: string, label: string, done: boolean) => ({ to, label, done });
+  const roles = [
+    {
+      id: 'sales',
+      title: t('Overseas sales', '海外営業'),
+      lead: t('Explain why Nakamura is fast, and turn a customer part into a shortlist.', '中村留が速い理由を説明し、お客様のワークから候補機種を絞り込む。'),
+      steps: [
+        step('/basics', t('Read a layout', '図の読み方'), basics),
+        step('/cutting', t('Cutting with several tools', '複数工具の同時加工'), cut),
+        step('/software', t('Software to mention', '提案できるソフトウェア'), soft),
+        step('/sales/compare', t('Sales tools', '営業ツール'), Boolean(marks['sales:compare'] || marks['sales:request'])),
+      ],
+    },
+    {
+      id: 'apps',
+      title: t('Applications', 'アプリケーション'),
+      lead: t('Match parts to machines and plan the work between turrets.', 'ワークに機種を合わせ、タレット間の作業配分を考える。'),
+      steps: [
+        step('/find', t('Find a machine', '機種選定'), Boolean(marks['find:used'])),
+        step('/cutting', t('Wait points and balance', '待ち合わせとバランス'), Boolean(marks['cut:5'])),
+        step('/software', t('Programming software', 'プログラム作成ソフト'), soft),
+      ],
+    },
+    {
+      id: 'service',
+      title: t('Service', 'サービス'),
+      lead: t('Know every layout and what NT Smart X does on the machine.', 'すべての構成と、機械上のNT Smart Xの機能を知る。'),
+      steps: [
+        step('/basics', t('Read a layout', '図の読み方'), basics),
+        step('/options', t('Options that change the layout', '構成が変わるオプション'), false),
+        step('/software', t('NT Smart X functions', 'NT Smart Xの機能'), soft),
+      ],
+    },
+    {
+      id: 'customer',
+      title: t('Customers', 'お客様'),
+      lead: t('Get to know your machine and what it can do.', 'ご自身の機械と、その機械でできることを知る。'),
+      steps: [
+        step('/lineup', t('Find your machine', '機種を探す'), false),
+        step('/cutting', t('How several tools cut at once', '複数工具の同時加工'), cut),
+        step('/software', t('Software on your control', '操作盤のソフトウェア'), soft),
+      ],
+    },
+  ];
+  return (
+    <section className="section">
+      <div className="wrap">
+        <div className="section-head">
+          <h2>{t('Where to start', 'どこから始めるか')}</h2>
+          <p>{t('Pick your role for a short path through the Learning Center. Ticks show what you have done in this browser.', '役割を選ぶと、ラーニングセンターを回る短い順路が表示されます。チェックは、このブラウザで済ませた項目です。')}</p>
+        </div>
+        <div className="roles">
+          {roles.map((r) => (
+            <article key={r.id} className={`card role role-${r.id}`}>
+              <h3>{r.title}</h3>
+              <p>{r.lead}</p>
+              <ol>
+                {r.steps.map((s) => (
+                  <li key={s.to + s.label} className={s.done ? 'done' : ''}>
+                    <Link to={s.to}>{s.label}</Link>
+                  </li>
+                ))}
+              </ol>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

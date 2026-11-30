@@ -133,13 +133,13 @@ export const MODELS: Model[] = [
     summary:
       L('One Y-axis turret on top, a fixed lower turret that only indexes (no axis travel), and a sub spindle that moves in X and Z as standard. The sub spindle carries the part to the fixed turret\'s tools.', '上部にY軸付きタレット、下部に割出しのみの固定タレット（軸移動なし）、X・Z軸付きのR側主軸を標準搭載。R側主軸がワークを固定タレットの工具まで運ぶ。'),
     tagline: 'Born to be Fast',
-    remember: L('X² → the sub spindle gets its own X (X3). The lower turret is fixed: it indexes but never moves, so the sub spindle comes to it.', 'X²＝R側主軸にX軸（X3）。固定タレットは割出しだけで移動しないため、R側主軸のほうが工具に近づく。'),
+    remember: L('X² → the sub spindle gets its own X (the brochure calls it X2, with Z2). The lower turret is fixed: it indexes but never moves, so the sub spindle comes to it.', 'X²＝R側主軸にX軸（カタログ表記はX2・Z2）。固定タレットは割出しだけで移動しないため、R側主軸のほうが工具に近づく。'),
     configs: [
       {
         key: 'std',
         label: STD,
         units: [single('std'), { type: 'fixed-turret', tier: 'lower', slot: 'left', axes: [] }],
-        right: { spindle: 'sub', x3: 'std' },
+        right: { spindle: 'sub', x3: 'std', xLabel: 'X2', zLabel: 'Z2' },
         note: L('Catalog: upper dodecagonal turret / 24 + lower "flexible special design turret / 9". The lower turret is fixed: it indexes to change tools but has no X, Y or Z travel.', 'カタログ表記：上部は12角タレット（24本）、下部は専用設計タレット（9本）。下タレットは固定式で、工具交換の割出しは行うが、X・Y・Z方向には移動しない。'),
       },
     ],
