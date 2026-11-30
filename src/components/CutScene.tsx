@@ -162,42 +162,44 @@ export function SceneBalance({ t, two }: { t: number; two: boolean }) {
 }
 
 /**
- * Superimposed cutting on the SC-100X²: one upper turret carries two tools,
- * one for each spindle. The turret's own path cuts the left part; the R-spindle
- * (X2/Z2) moves by the turret's motion plus the path its own part needs.
- * Sizes are chosen so the two parts never meet: the R part's free end stays
- * 40 px clear of the L part.
+ * Superimposed cutting on the SC-100X²: one station on the upper turret holds a
+ * tool on each side of the drum, one for each spindle. The turret's own path cuts
+ * the left part; the R-spindle (X2/Z2) moves by the turret's motion plus the path
+ * its own part needs. The two tools are only a holder's width apart, so the two
+ * part ends sit close together under the turret and never meet.
  */
 export function SceneSuper({ t, partView }: { t: number; partView: boolean }) {
   const p = cutPhase(t);
   const a = inOut(t);
-  const cut = 60;
-  const spread = 80;
-  const toolA = 290 - cut * p; // Z1: tool A turns the L part toward its chuck
+  const spread = 36; // tool A and tool B sit just outside the drum, one each side
+  const cutL = 26; // how far tool A turns along the L part
+  const cutR = 26; // how far tool B turns along the R part
+  const lEnd = 372; // L part's free end
+  const toolA = lEnd - cutL * p; // Z1
   const toolB = toolA + spread * 2;
   const tip = CL - 36 - (1 - a) * RETRACT; // X1: both tools sit at the same height
-  const freeEnd = toolB - cut * p; // the R part: tool B works in from its free end
-  const face = freeEnd + 130; // R chuck face (Z2)
-  const dz = face - 580;
+  const freeEnd = toolB - cutR * p; // R part: tool B works in from its free end
+  const face = freeEnd + 150; // R chuck face (Z2 = Z1 motion + the part's own path)
+  const dz = face - (lEnd + spread * 2 + 150);
   const dy = a * -6 + (1 - a) * 18; // X2: lines the R part up for its own diameter
   const camX = partView ? -dz : 0;
   const camY = partView ? -dy : 0;
   return (
     <>
-      <Sheet label={partView ? tx('Part view: the right part stays still and the tool runs along it', 'ワーク視点：R側ワークを止めて見ると、工具がワークに沿って進む') : tx('Machine view: one turret, two tools, and the right spindle following the turret', '機械視点：1つのタレットに2本の工具、R側主軸がタレットを追う')}>
+      <Sheet label={partView ? tx('Part view: the right part stays still and the tool runs along it', 'ワーク視点：R側ワークを止めて見ると、工具がワークに沿って進む') : tx('Machine view: one turret station with a tool on each side, and the right spindle following the turret', '機械視点：1つのステーションの両側に工具、R側主軸がタレットを追う')}>
         <g transform={`translate(${camX} ${camY})`}>
           {!partView && (
             <>
               <Spindle side="L" face={146} />
-              <Part x0={146} x1={290} r0={46} r1={36} cut={toolA} phase={turns(t)} />
+              <Part x0={146} x1={lEnd} r0={46} r1={36} cut={toolA} phase={turns(t)} />
             </>
           )}
           <Spindle side="R" face={face} dy={dy} />
           <Part x0={face} x1={freeEnd} r0={40} r1={30} cut={toolB} phase={turns(t)} dy={dy} />
           {partView && <path d={`M${freeEnd} ${CL - 30 + dy}L${toolB} ${CL - 30 + dy}`} className="cs-trace" />}
-          <Turret tier="upper" c={toolA + spread} face={tip - TIP_OD} housing="right" label={tx('Upper turret', '上タレット')} sub="X1 · Z1" tool="twin-od" spread={spread} z={partView ? undefined : 'Z1'} fade={partView ? 'A' : null} />
-          <text x={toolA - 11} y={tip - 22} textAnchor="end" className="cs-tool-tag" opacity={partView ? 0.3 : 1}>A</text>
-          <text x={toolB + 11} y={tip - 22} className="cs-tool-tag">B</text>
+          <Turret tier="upper" c={toolA + spread} face={tip - TIP_OD} a={52} w={64} housing="right" label={tx('Upper turret', '上タレット')} sub="X1 · Z1" tool="twin-od" spread={spread} z={partView ? undefined : 'Z1'} fade={partView ? 'A' : null} />
+          <text x={toolA - 12} y={tip - 20} textAnchor="end" className="cs-tool-tag" opacity={partView ? 0.3 : 1}>A</text>
+          <text x={toolB + 12} y={tip - 20} className="cs-tool-tag">B</text>
           {!partView && (
             <>
               <AxisArrow x1={face + 52} y1={CL + 96 + dy} x2={face + 108} y2={CL + 96 + dy} axis="z" label="Z2" lx={face + 114} ly={CL + 101 + dy} anchor="start" />
@@ -260,7 +262,8 @@ export function Timeline({ rows, playhead }: { rows: MachineRow[]; playhead?: nu
                     <div className="tl-track">
                       {l.ops.map((o, i) => (
                         <span key={i} className={`tl-op tl-${o.kind ?? 'cut'}`} style={{ width: pct(o.s) }} title={`${o.label} ${o.s}s`}>
-                          <span>{o.label}</span>
+                          {/* short blocks carry no text (it would only show as "O…"); the name is in the tooltip */}
+                          {o.s / max >= 0.09 && <span>{o.label}</span>}
                         </span>
                       ))}
                       {work - used > 0 && (

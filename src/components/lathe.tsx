@@ -187,7 +187,7 @@ export interface TurretProps {
   dir?: -1 | 1;
   /** axial tools: length from the holder to the tip */
   len?: number;
-  /** twin turning holder: half the distance between the two tools */
+  /** double holder: half the distance between its two tools (one each side of the drum) */
   spread?: number;
   /** rotating tools: spin phase (turns) */
   spin?: number;
@@ -238,9 +238,10 @@ export function Turret({ tier, c, face, housing, label, sub, tool, dir = -1, len
       </>
     );
   } else if (tool === 'twin-od') {
+    // one station, one holder, a turning tool on each side of the drum
     toolNode = (
       <>
-        <rect {...vr(c - spread - 12, spread * 2 + 24, 0, 12)} fill={INK} />
+        <rect {...vr(c - spread - 8, spread * 2 + 16, 0, 14)} fill={INK} />
         {odTool(c - spread, 'a', fade === 'A' ? 0.25 : 1)}
         {odTool(c + spread, 'b')}
       </>

@@ -1,6 +1,6 @@
 // Nakamura-Tome software and solutions, from public catalogs, press releases and
 // distributor pages (Nov 2026). Each card: what it does, the problem it prevents,
-// and one line a salesperson can say to a customer.
+// and a one-line summary (pitch, not shown at the moment).
 import { L, type T } from '../i18n';
 
 export type SoftKind = 'std' | 'op' | 'product';

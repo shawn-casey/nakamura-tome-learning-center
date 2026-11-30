@@ -42,8 +42,8 @@ export default function Software() {
         <h1>{t('Software and solutions', 'ソフトウェアとソリューション')}</h1>
         <p className="lead">
           {t(
-            'What each Nakamura function does, the problem it prevents, and one line you can say to a customer. From public catalogs, press releases and distributor pages.',
-            '中村留の各機能について、何をするのか、何を防ぐのか、お客様に伝える一言をまとめました。公開されているカタログ、プレスリリース、販売店のページをもとにしています。',
+            'What each Nakamura function does and the problem it prevents. From public catalogs, press releases and distributor pages.',
+            '中村留の各機能について、何をするのか、何を防ぐのかをまとめました。公開されているカタログ、プレスリリース、販売店のページをもとにしています。',
           )}
         </p>
         <nav className="toc" aria-label={t('Groups', 'グループ')}>
@@ -80,10 +80,6 @@ export default function Software() {
                     </>
                   )}
                 </dl>
-                <p className="sw-say">
-                  <span>{t('Say it', 'お客様への一言')}</span>
-                  {tr(s.pitch)}
-                </p>
                 <a className="sw-src" href={s.src.url} target="_blank" rel="noreferrer">
                   {t('Source: ', '出典：')}
                   {s.src.label}

@@ -48,15 +48,6 @@ function Legend() {
   );
 }
 
-function Say({ children }: { children: ReactNode }) {
-  return (
-    <div className="say">
-      <h4>{t('Say it to a customer', 'お客様への一言')}</h4>
-      <p>{children}</p>
-    </div>
-  );
-}
-
 function SceneCard({ seconds, render, extra }: { seconds: number; render: (t: number) => ReactNode; extra?: ReactNode }) {
   const loop = useLoop(seconds);
   return (
@@ -146,7 +137,6 @@ interface Step {
   title: string;
   figure: ReactNode;
   body: ReactNode;
-  say: ReactNode;
   check?: { question: string; options: string[]; answer: number; explain: string };
 }
 
@@ -174,7 +164,6 @@ function steps(): Step[] {
           </ul>
         </>,
       ),
-      say: t('One turret holds the tools for turning, drilling and milling. To change tools it simply turns the next one into the cutting position.', '1つのタレットに旋削・穴あけ・ミーリングの工具を準備できます。次の工具を加工位置へ回すだけで切り替わります。'),
       check: {
         question: t('In the front-view drawings, why does the turret look like a tall block?', '正面図で、タレットが縦長のブロックに見えるのはなぜですか？'),
         options: [t('We see the 12-sided drum from its side', '12角ドラムを横から見ているから'), t('It is a different kind of turret', '別の種類のタレットだから'), t('The tools are stored inside it', '工具が中に収納されているから')],
@@ -209,7 +198,6 @@ function steps(): Step[] {
           </ul>
         </>,
       ),
-      say: t('If every hole points at the center, a C-axis and rotating tools are enough. Holes off the center and true flats need a Y-axis machine.', '穴がすべて中心を向いていれば、C軸と回転工具で十分です。中心から外れた穴や正確な二面幅には、Y軸付きの機械が必要です。'),
       check: {
         question: t('A part needs a cross hole that does not pass through its center. What must the machine have?', '中心を通らない横穴があるワークです。機械に必要なのは？'),
         options: [t('A Y-axis', 'Y軸'), t('A tailstock', 'テールストック'), t('A second spindle', '2つ目の主軸')],
@@ -243,10 +231,6 @@ function steps(): Step[] {
           </ul>
         </>,
       ),
-      say: t(
-        'The more tools in the cut, the less time each part takes. Our machines put two or three turrets to work at the same time.',
-        '同時に削る工具が多いほど、1個あたりの時間は短くなります。中村留の機械は、2つ、3つのタレットを同時に働かせます。',
-      ),
       check: {
         question: t('Two turrets: CH1 has 60 s of work, CH2 has 40 s, then a 6 s part transfer. What is the cycle time?', '2タレット機で、CH1の作業が60秒、CH2が40秒、その後ワーク受け渡しが6秒。サイクルタイムは？'),
         options: [t('66 s', '66秒'), t('106 s', '106秒'), t('46 s', '46秒')],
@@ -267,7 +251,6 @@ function steps(): Step[] {
           <p>両方が終わると、R側主軸が次のワークを受け取り、完成品が排出されます。WT・WY・NTY³・NT-Flexの基本となる加工方法です。</p>
         </>,
       ),
-      say: t('While the front of one part is cut, the back of the previous part is finished. A complete part comes out every cycle.', '1個目の裏側を仕上げている間に、次のワークの表側を加工します。毎サイクル、完成品が1個出てきます。'),
       check: {
         question: t('In left/right simultaneous cutting, what is cut at the same time?', '左右同時加工で、同時に加工しているのはどれですか？'),
         options: [t('Two parts, one in each spindle', '左右の主軸にある2つのワーク'), t('The same diameter from above and below', '同じ径を上下から'), t('Two features of one part', '1つのワークの2か所')],
@@ -288,7 +271,6 @@ function steps(): Step[] {
           <p>作業量の多い側の時間を短くできます。3タレットのNTY³なら、2台でL側のワークを分担し、3台目がR側を仕上げます。</p>
         </>,
       ),
-      say: t('Two tools on the same part at once, so the heavy side of the job is no longer the bottleneck.', '同じワークを2本の工具で同時に加工するので、作業の多い側がネックになりません。'),
       check: {
         question: t('Why put two turrets on the same part?', '同じワークに2つのタレットを使う目的は？'),
         options: [t('To shorten the side with the most work', '作業の多い側の時間を短くするため'), t('To hold the part more firmly', 'ワークを強くつかむため'), t('To avoid a part transfer', '受け渡しをなくすため')],
@@ -309,7 +291,6 @@ function steps(): Step[] {
           <p>2つの切削力が打ち消し合うため、細長いワークでも押されてたわみにくくなります。シャフト加工で特に効果があります。</p>
         </>,
       ),
-      say: t('Two tools pinch the shaft from both sides: twice the feed, and the forces cancel, so long parts stay straight.', '2本の工具でシャフトを両側から挟んで削るので、送りは2倍、切削力は打ち消し合い、長いワークもまっすぐ削れます。'),
       check: {
         question: t('What does a balanced cut do for a long, thin shaft?', '細長いシャフトに対して、バランスカットの効果は？'),
         options: [t('The two forces cancel, so it deflects less', '2つの力が打ち消し合い、たわみが減る'), t('It removes the need for a tailstock in every case', 'どんな場合もテールストックが不要になる'), t('It lets one tool cut two parts', '1本の工具で2つのワークを削れる')],
@@ -322,15 +303,14 @@ function steps(): Step[] {
       figure: <SuperFigure />,
       body: t(
         <>
-          <p>On the <strong>SC-100X²</strong>, one upper turret carries a tool for each spindle. The turret's own motion (X1, Z1) cuts the L part. The R-spindle moves on <strong>X2</strong> and <strong>Z2</strong>: it follows the turret's motion and adds the path its own part needs. The control adds the two motions together, which is what "superimposed" means.</p>
+          <p>On the <strong>SC-100X²</strong>, one station on the upper turret holds two tools, one on each side of the drum: one for each spindle. The turret's own motion (X1, Z1) cuts the L part. The R-spindle moves on <strong>X2</strong> and <strong>Z2</strong>: it follows the turret's motion and adds the path its own part needs. The control adds the two motions together, which is what "superimposed" means.</p>
           <p>Switch to the <strong>part view</strong>: seen from the R part, tool B simply runs along it as if it were the only tool. That is why Nakamura calls it "2 tools in cut", and why its superimposed cycle can be programmed like a single-turret job. The NT-Flex+ uses the R-spindle X axis the same way to have three tools cutting at once.</p>
         </>,
         <>
-          <p><strong>SC-100X²</strong>では、1つの上タレットに、左右それぞれの主軸用の工具を付けます。タレット自身の動き（X1・Z1）でL側のワークを削り、R側主軸は<strong>X2</strong>・<strong>Z2</strong>で動きます。タレットの動きに追従しながら、自分のワークに必要な経路を加えます。NCが2つの動きを足し合わせる、これが「重畳」です。</p>
+          <p><strong>SC-100X²</strong>では、上タレットの1つのステーションに、ドラムの両側に1本ずつ、左右の主軸用の工具を付けます。タレット自身の動き（X1・Z1）でL側のワークを削り、R側主軸は<strong>X2</strong>・<strong>Z2</strong>で動きます。タレットの動きに追従しながら、自分のワークに必要な経路を加えます。NCが2つの動きを足し合わせる、これが「重畳」です。</p>
           <p><strong>ワーク視点</strong>に切り替えると、R側のワークから見た工具Bは、ただワークに沿って進んでいるだけです。中村留が「2 Tools in Cut」と呼び、重畳サイクルを1タレットと同じ感覚でプログラムできるのはこのためです。NT-Flex+も、R側主軸のX軸を同じように使い、3本の工具で同時に加工できます。</p>
         </>,
       ),
-      say: t('One turret, two tools, two parts: the right spindle follows the turret, so both tools cut at the same time.', '1つのタレットに2本の工具で、2つのワークを同時に。R側主軸がタレットに追従するので、両方の工具が同時に削れます。'),
       check: {
         question: t('In superimposed cutting on the SC-100X², what does the R-spindle do?', 'SC-100X²の重畳加工で、R側主軸は何をしていますか？'),
         options: [
@@ -355,7 +335,6 @@ function steps(): Step[] {
           <p>待ち時間はロスです。忙しい列から空いている列へ作業を移すと（この例では二面幅をR側へ）、同じ工具のままサイクルが78秒から66秒になります。NTY³-100Vはこの調整を前提にした機械で、左右のタイムバランスを調整でき、72ステーションにワーク2〜3個分の工具を準備できます。</p>
         </>,
       ),
-      say: t('We balance the work between the turrets so neither one sits waiting. Same tools, shorter cycle.', 'タレット同士の作業を配分し、どちらも待たないようにします。工具はそのままで、サイクルが短くなります。'),
       check: {
         question: t('CH1 finishes at 72 s, CH2 at 42 s. What happens to CH2?', 'CH1は72秒、CH2は42秒で作業が終わります。CH2はどうなりますか？'),
         options: [t('It waits 30 s at the wait code', '待ち合わせコードで30秒待つ'), t('It starts the next part right away', 'すぐ次のワークを始める'), t('It speeds CH1 up', 'CH1を速くする')],
@@ -410,7 +389,6 @@ function steps(): Step[] {
           <p>次は、ソフトウェアで何が加わるか、そして実際のワークに合う機種の探し方です。</p>
         </>,
       ),
-      say: t('Tell me how much work is on each end of the part and how many you make a year, and I can tell you how many turrets pay off.', 'ワークの両端の作業量と年間の数量を教えていただければ、何タレットが効果的かをご提案できます。'),
     },
   ];
   return list.map((s, i) => ({ ...s, id: CUT_STEP_IDS[i] }));
@@ -463,7 +441,6 @@ export default function Cutting() {
             <div className="lesson-text">
               <h2>{step.title}</h2>
               {step.body}
-              <Say>{step.say}</Say>
               {step.check && <QuickCheck key={n} {...step.check} onSolved={() => finish(n)} />}
               <div className="lesson-nav">
                 <button className="btn btn-secondary" disabled={n === 0} onClick={() => go(n - 1)}>

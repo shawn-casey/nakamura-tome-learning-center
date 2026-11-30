@@ -723,8 +723,6 @@ details.calls[open] summary { margin-bottom: 10px; }
 .sw-card dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
 .sw-card dt { font: 700 12px var(--font-display); color: var(--ink-3); margin-top: 4px; }
 .sw-card dd { margin: 0; color: var(--ink-2); }
-.sw-say { margin: 4px 0 0; padding: 10px 12px; background: var(--accent-tint); font-size: 14px; }
-.sw-say span { display: block; font: 700 12px var(--font-display); color: var(--accent-2); margin-bottom: 2px; }
 .sw-src { margin-top: auto; font-size: 12px; color: var(--ink-3); }
 .sw-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 
