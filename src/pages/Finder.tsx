@@ -42,7 +42,6 @@ export default function Finder() {
   const [unit, setUnit] = useState(1);
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [fileName, setFileName] = useState('');
-  const [added, setAdded] = useState<string[]>(() => (getKV('req.models') ?? '').split(',').filter(Boolean));
   const fileRef = useRef<HTMLInputElement>(null);
 
   const setNeed = (patch: Partial<Need>) => {
@@ -70,13 +69,6 @@ export default function Finder() {
   const result = useMemo(() => findMachines(need), [need]);
   const top = result.fits.slice(0, 6);
   const whyCount = (w: string) => result.excluded.filter((e) => e.why === w).length;
-
-  const toggleAdd = (id: string) => {
-    const next = added.includes(id) ? added.filter((x) => x !== id) : [...added, id].slice(-3);
-    setAdded(next);
-    setKV('req.models', next.join(','));
-    setKV('req.part', JSON.stringify(need));
-  };
 
   const num = (v: string) => (v.trim() === '' ? null : Math.max(0, Number(v)));
   const vols: { id: Volume; label: string }[] = [
@@ -205,9 +197,6 @@ export default function Finder() {
                       <Link to={`/model/${f.model.id}`} className="fit-name">{f.model.name}</Link>
                       <span className="fit-family">{familyName(f.model)}{spec?.maxDia ? ` · Ø${spec.maxDia} × ${spec.maxLen} mm` : ''}</span>
                     </div>
-                    <button className={`btn btn-sm ${added.includes(f.model.id) ? 'btn-primary' : 'btn-secondary'}`} onClick={() => toggleAdd(f.model.id)}>
-                      {added.includes(f.model.id) ? t('On request sheet', '依頼書に追加済み') : t('Add to request sheet', '依頼書に追加')}
-                    </button>
                   </div>
                   <div className="fit-body">
                     <div className="fit-figure">
@@ -243,11 +232,6 @@ export default function Finder() {
                 .map(([w, label]) => `${label} ${whyCount(w)}`)
                 .join(t(', ', '、'))}
             </p>
-          )}
-          {added.length > 0 && (
-            <Link to="/sales/request" className="btn btn-primary">
-              {t('Open the request sheet', '加工検討依頼書を開く')}
-            </Link>
           )}
         </div>
       </div>

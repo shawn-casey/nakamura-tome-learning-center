@@ -1,8 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import MachineDiagram, { specFromConfig } from '../components/MachineDiagram';
 import { familyName } from '../components/bits';
-import { TERM_GROUPS, TERMS, type TermGroup } from '../data/glossary';
 import { MODEL_BY_ID, MODELS } from '../data/models';
 import { FAMILIES } from '../data/series';
 import { SPECS } from '../data/specs';
@@ -10,7 +9,6 @@ import type { Model } from '../data/types';
 import { isJa, t, tr } from '../i18n';
 import { layoutSentence } from '../lib/explain';
 import { features, baseVariant } from '../lib/layout';
-import { EMPTY_NEED, type Need } from '../lib/finder';
 import { getKV, mark, setKV } from '../lib/storage';
 
 const sizeText = (id: string) => {
@@ -147,180 +145,6 @@ function Pitch() {
 }
 
 // ---------------------------------------------------------------------------
-function Glossary() {
-  const [q, setQ] = useState('');
-  const [g, setG] = useState<TermGroup | 'all'>('all');
-  const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return TERMS.filter((x) => (g === 'all' || x.group === g) && (!s || x.en.toLowerCase().includes(s) || x.ja.includes(q.trim())));
-  }, [q, g]);
-  return (
-    <>
-      <p className="lead">{t('The words used in Nakamura catalogs, the Options Guide and this Learning Center, in both languages.', '中村留のカタログ、オプション説明書、このラーニングセンターで使う用語の英日対照表です。')}</p>
-      <div className="gl-tools">
-        <input type="search" placeholder={t('Search English or Japanese', '英語・日本語で検索')} value={q} onChange={(e) => { setQ(e.target.value); mark('sales:glossary'); }} />
-        <div className="chips">
-          <button className="chip" aria-pressed={g === 'all'} onClick={() => setG('all')}>{t('All', 'すべて')}</button>
-          {TERM_GROUPS.map((x) => (
-            <button key={x.id} className="chip" aria-pressed={g === x.id} onClick={() => setG(x.id)}>{tr(x.name)}</button>
-          ))}
-        </div>
-      </div>
-      <table className="gl">
-        <thead>
-          <tr>
-            <th>English</th>
-            <th>日本語</th>
-            <th>{t('Note', '補足')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((x) => (
-            <tr key={x.en}>
-              <td lang="en">{x.en}</td>
-              <td lang="ja">{x.ja}</td>
-              <td className="muted">{x.note ? tr(x.note) : ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
-interface ReqForm {
-  customer: string;
-  distributor: string;
-  part: string;
-  material: string;
-  annual: string;
-  lot: string;
-  current: string;
-  target: string;
-  notes: string;
-  files: string;
-}
-const EMPTY_FORM: ReqForm = { customer: '', distributor: '', part: '', material: '', annual: '', lot: '', current: '', target: '', notes: '', files: '' };
-
-function Request() {
-  const [form, setFormRaw] = useState<ReqForm>(() => {
-    try {
-      return { ...EMPTY_FORM, ...JSON.parse(getKV('req.form') ?? '{}') };
-    } catch {
-      return EMPTY_FORM;
-    }
-  });
-  const need: Need = (() => {
-    try {
-      return { ...EMPTY_NEED, ...JSON.parse(getKV('req.part') ?? getKV('finder.need') ?? '{}') };
-    } catch {
-      return EMPTY_NEED;
-    }
-  })();
-  const models = (getKV('req.models') ?? '').split(',').filter(Boolean).map((id) => MODEL_BY_ID[id]).filter(Boolean);
-  const setForm = (k: keyof ReqForm, v: string) => {
-    const next = { ...form, [k]: v };
-    setFormRaw(next);
-    setKV('req.form', JSON.stringify(next));
-    mark('sales:request');
-  };
-  const yes = (b: boolean) => (b ? 'Yes / あり' : 'No / なし');
-  const lines: [string, string, string][] = [
-    ['Customer', 'お客様', form.customer],
-    ['Distributor / sales', '販売店・担当', form.distributor],
-    ['Part name / number', '品名・品番', form.part],
-    ['Material', '材質', form.material],
-    ['Size (max Ø × length)', 'サイズ（最大径×長さ）', `Ø${need.dia ?? '–'} × ${need.len ?? '–'} mm`],
-    ['Stock', '素材', need.stock === 'bar' ? 'Bar / 棒材' : 'Chucked blank / チャックワーク'],
-    ['Back side machining', '裏側の加工', yes(need.back)],
-    ['Off-center holes / flats', '偏心穴・二面幅', yes(need.offCenter)],
-    ['Angled holes / 5-axis', '傾斜穴・5軸形状', yes(need.angled)],
-    ['Annual quantity', '年間数量', form.annual],
-    ['Lot size', 'ロット', form.lot],
-    ['Current process & cycle', '現状の工程・サイクル', form.current],
-    ['Target cycle time', '目標サイクルタイム', form.target],
-    ['Candidate machines', '候補機種', models.map((m) => m.name).join(', ')],
-    ['Files to send', '送付するファイル', form.files],
-    ['Notes, tolerances', '備考・公差', form.notes],
-  ];
-  const asText = lines.map(([en, ja, v]) => `${en} / ${ja}: ${v || '—'}`).join('\n');
-  const [copied, setCopied] = useState(false);
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const field = (k: keyof ReqForm, en: string, ja: string, multi = false) => (
-    <label className="field">
-      <span>{t(en, ja)}</span>
-      {multi ? <textarea rows={3} value={form[k]} onChange={(e) => setForm(k, e.target.value)} /> : <input value={form[k]} onChange={(e) => setForm(k, e.target.value)} />}
-    </label>
-  );
-  return (
-    <>
-      <p className="lead">
-        {t(
-          'Collect what Nakamura’s applications team needs for a time study, and print it or paste it into an email. Labels are in English and Japanese, so the same sheet works on both sides. Nothing is sent from this page.',
-          '加工検討（タイムスタディ）に必要な情報をまとめ、印刷やメールへの貼り付けができます。項目名は英日併記なので、海外と日本の両方でそのまま使えます。このページから情報が送信されることはありません。',
-        )}
-      </p>
-      <div className="req">
-        <div className="card card-pad req-form no-print">
-          {field('customer', 'Customer', 'お客様')}
-          {field('distributor', 'Distributor / sales person', '販売店・担当者')}
-          {field('part', 'Part name / number', '品名・品番')}
-          {field('material', 'Material', '材質')}
-          <div className="field-row">
-            {field('annual', 'Annual quantity', '年間数量')}
-            {field('lot', 'Lot size', 'ロット')}
-          </div>
-          {field('current', 'Current process and cycle time', '現状の工程とサイクルタイム', true)}
-          {field('target', 'Target cycle time', '目標サイクルタイム')}
-          {field('files', 'Files to send (drawing, STEP)', '送付ファイル（図面・STEP）')}
-          {field('notes', 'Notes, tolerances, special requests', '備考・公差・特記事項', true)}
-          <p className="muted">
-            {t('Size, features and candidate machines come from ', 'サイズ・加工内容・候補機種は')}
-            <Link to="/find">{t('Find a machine', '機種選定')}</Link>
-            {t('.', 'から入ります。')}
-          </p>
-        </div>
-        <div className="card card-pad req-sheet">
-          <div className="req-head">
-            <strong>Time study request / 加工検討依頼</strong>
-            <span>{today}</span>
-          </div>
-          <dl>
-            {lines.map(([en, ja, v]) => (
-              <div key={en}>
-                <dt>
-                  {en}
-                  <small>{ja}</small>
-                </dt>
-                <dd>{v || '—'}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="btn-row no-print">
-            <button className="btn btn-primary btn-sm" onClick={() => window.print()}>{t('Print', '印刷')}</button>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(asText);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1600);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              {copied ? t('Copied', 'コピーしました') : t('Copy as text', 'テキストでコピー')}
-            </button>
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
 const NEWS: { date: string; en: string; ja: string; url: string }[] = [
   { date: '2026-07', en: 'JX-50 launched: compact ATC-type multitasking machine with opposed spindles (on sale Jul 1).', ja: 'JX-50発売：対向2スピンドルの省スペースATC型複合加工機（7月1日発売）。', url: 'https://monoist.itmedia.co.jp/mn/spv/2607/01/news044.html' },
   { date: '2025-10', en: 'NT-Flex+ on sale: X on the R-spindle and Y on the lower turret for three tools cutting at once.', ja: 'NT-Flex+発売：R側主軸にX軸、下タレットにY軸を追加し、3本の工具で同時加工。', url: 'https://monoist.itmedia.co.jp/mn/articles/2508/19/news048.html' },
@@ -357,8 +181,6 @@ function News() {
 export const SALES_TABS = () => [
   { id: 'compare', label: t('Compare', '比較') },
   { id: 'pitch', label: t('Machine intros', '機種紹介文') },
-  { id: 'glossary', label: t('Glossary', '用語集') },
-  { id: 'request', label: t('Time study request', '加工検討依頼') },
   { id: 'news', label: t('New launches', '新製品') },
 ];
 
@@ -373,8 +195,6 @@ export default function Sales() {
       </div>
       {cur.id === 'compare' && <Compare />}
       {cur.id === 'pitch' && <Pitch />}
-      {cur.id === 'glossary' && <Glossary />}
-      {cur.id === 'request' && <Request />}
       {cur.id === 'news' && <News />}
     </div>
   );

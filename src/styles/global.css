@@ -736,8 +736,8 @@ details.calls[open] summary { margin-bottom: 10px; }
 .unit-toggle { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); }
 .field { display: grid; gap: 4px; font-size: 14px; margin-bottom: 12px; }
 .field span { font: 600 13px var(--font-display); color: var(--ink-2); }
-.field input, .field textarea, .field select, .gl-tools input, .cmp select { font: inherit; padding: 9px 10px; border: 1px solid var(--line-2); background: #fff; width: 100%; }
-.field input:focus, .field textarea:focus, .gl-tools input:focus, .cmp select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.field input, .field textarea, .field select, .cmp select { font: inherit; padding: 9px 10px; border: 1px solid var(--line-2); background: #fff; width: 100%; }
+.field input:focus, .field textarea:focus, .cmp select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .seg { display: flex; border: 0; padding: 0; margin: 4px 0 14px; flex-wrap: wrap; }
 .seg legend { font: 600 13px var(--font-display); color: var(--ink-2); margin-bottom: 6px; }
@@ -750,7 +750,7 @@ details.calls[open] summary { margin-bottom: 10px; }
 .check-row small { display: block; color: var(--ink-3); font-size: 12px; }
 .fit-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 12px; }
 .fit { padding: 16px; }
-.fit-head { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; }
+.fit-head { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: center; }
 .fit-rank { font: 700 20px var(--font-drawing); color: var(--accent); text-align: center; }
 .fit-name { font: 700 19px var(--font-display); color: var(--ink); text-decoration: none; margin-right: 10px; }
 .fit-name:hover { color: var(--accent); }
@@ -778,17 +778,6 @@ details.calls[open] summary { margin-bottom: 10px; }
 .pitch h3 a { color: var(--ink); text-decoration: none; }
 .pitch .btn-row { margin-top: auto; padding-top: 6px; }
 .tagline-sm { font-style: italic; color: var(--ink-2); margin: 0; }
-.gl-tools { display: grid; gap: 12px; margin-bottom: 16px; max-width: 720px; }
-.gl { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
-.gl th, .gl td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.gl th { background: var(--surface-2); font: 700 13px var(--font-display); }
-.req { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
-.req-sheet dl { margin: 12px 0 16px; display: grid; }
-.req-sheet dl > div { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.req-sheet dt { font-weight: 700; }
-.req-sheet dt small { display: block; font-weight: 500; color: var(--ink-3); }
-.req-sheet dd { margin: 0; white-space: pre-wrap; }
-.req-head { display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
 .news { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--line); }
 .news li { display: grid; grid-template-columns: 90px 1fr auto; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .news time { font: 700 14px var(--font-drawing); color: var(--accent); }
@@ -816,7 +805,7 @@ details.calls[open] summary { margin-bottom: 10px; }
 
 @media (max-width: 1000px) {
   .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .finder, .req { grid-template-columns: 1fr; }
+  .finder { grid-template-columns: 1fr; }
   .finder-form { position: static; }
 }
 @media (max-width: 760px) {
@@ -825,15 +814,11 @@ details.calls[open] summary { margin-bottom: 10px; }
   .subnav a { padding: 0 14px; height: 42px; font-size: 13px; }
   .roles { grid-template-columns: 1fr; }
   .fit-head { grid-template-columns: 28px 1fr; }
-  .fit-head .btn { grid-column: 1 / -1; justify-self: start; }
   .fit-body { grid-template-columns: 1fr; }
-  .req-sheet dl > div { grid-template-columns: 1fr; gap: 2px; }
   .news li { grid-template-columns: 1fr; gap: 4px; }
   .field-row { grid-template-columns: 1fr; }
 }
 @media print {
   .site-header, .nav-stack, .site-footer, footer, .no-print { display: none !important; }
   body { background: #fff; }
-  .req { grid-template-columns: 1fr; }
-  .req-sheet { border: 0; }
 }

@@ -228,7 +228,7 @@ function RolePaths() {
         step('/basics', t('Read a layout', '図の読み方'), basics),
         step('/cutting', t('Cutting with several tools', '複数工具の同時加工'), cut),
         step('/software', t('Software to mention', '提案できるソフトウェア'), soft),
-        step('/sales/compare', t('Sales tools', '営業ツール'), Boolean(marks['sales:compare'] || marks['sales:request'])),
+        step('/sales/compare', t('Sales tools', '営業ツール'), Boolean(marks['sales:compare'])),
       ],
     },
     {

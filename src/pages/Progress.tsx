@@ -47,11 +47,11 @@ function levels(): Level[] {
     {
       id: 'apply',
       title: t('Proposals', '提案'),
-      what: t('Shortlist machines for a part and prepare a time study request.', 'ワークに合う機種を絞り込み、加工検討依頼を準備できる。'),
+      what: t('Shortlist machines for a part and compare them side by side.', 'ワークに合う機種を絞り込み、並べて比較できる。'),
       to: '/find',
       parts: [
         { label: t('Used Find a machine', '機種選定を使った'), done: Boolean(m['find:used']) },
-        { label: t('Compared machines or filled a request sheet', '機種比較または加工検討依頼書を作成した'), done: Boolean(m['sales:compare'] || m['sales:request']) },
+        { label: t('Compared machines', '機種を比較した'), done: Boolean(m['sales:compare']) },
       ],
     },
   ];
