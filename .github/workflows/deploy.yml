@@ -1,0 +1,50 @@
+# Deploys the Learning Center to Vercel on every push to main.
+# Needs one repository secret: VERCEL_TOKEN (a token from vercel.com/account/settings/tokens,
+# scoped to the "s' projects" team). Until it's set, the tests still run and the deploy is skipped.
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_SCOPE: casestudios-projects
+      VERCEL_PROJECT: nakamura-tome-learning-center
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Token missing
+        if: env.VERCEL_TOKEN == ''
+        run: echo "::warning::VERCEL_TOKEN secret is not set, so the deploy was skipped. Add it under Settings > Secrets and variables > Actions, then re-run this workflow."
+
+      - name: Link Vercel project
+        if: env.VERCEL_TOKEN != ''
+        run: npx --yes vercel@latest link --yes --project "$VERCEL_PROJECT" --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN"
+
+      - name: Deploy to production
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          url=$(npx --yes vercel@latest deploy --prod --yes --scope "$VERCEL_SCOPE" --token "$VERCEL_TOKEN")
+          echo "Deployed: $url"
+          echo "### Deployed to production" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url (the permanent link is the project's domain in Vercel)" >> "$GITHUB_STEP_SUMMARY"
