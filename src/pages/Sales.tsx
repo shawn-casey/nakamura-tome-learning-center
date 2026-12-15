@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import SpecSearch from './SpecSearch';
 import { Link, useParams } from 'react-router-dom';
 import MachineDiagram, { specFromConfig } from '../components/MachineDiagram';
 import { familyName } from '../components/bits';
@@ -182,6 +183,7 @@ export const SALES_TABS = () => [
   { id: 'compare', label: t('Compare', '比較') },
   { id: 'pitch', label: t('Machine intros', '機種紹介文') },
   { id: 'news', label: t('New launches', '新製品') },
+  { id: 'specs', label: t('Spec search', '仕様検索') },
 ];
 
 export default function Sales() {
@@ -196,6 +198,7 @@ export default function Sales() {
       {cur.id === 'compare' && <Compare />}
       {cur.id === 'pitch' && <Pitch />}
       {cur.id === 'news' && <News />}
+      {cur.id === 'specs' && <SpecSearch />}
     </div>
   );
 }

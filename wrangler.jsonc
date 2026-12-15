@@ -1,0 +1,20 @@
+// Cloudflare Worker that serves the Learning Center and keeps the spec table private.
+// Deployed by .github/workflows/deploy.yml on every push to main.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "nakamura-tome-learning-center",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // The spec table and its versions. The deploy workflow finds or creates the namespace
+  // "nakamura-tome-specs" and fills in its id; leave "id" out here.
+  "kv_namespaces": [{ "binding": "SPECS" }],
+  "observability": { "enabled": true }
+}

@@ -28,3 +28,7 @@ dist-offline
 usb
 web
 Learning Center (offline).html
+
+# The machine spec table is private: it lives in Cloudflare KV, never in this repo.
+# A local copy here is used by npm run dev, the offline build and the data tests.
+src/data/private/
