@@ -38,7 +38,6 @@ export const sections = (): Section[] => [
       { to: "/sales/compare", label: t("Compare", "比較") },
       { to: "/sales/pitch", label: t("Machine intros", "機種紹介文") },
       { to: "/sales/news", label: t("New launches", "新製品") },
-      { to: "/sales/specs", label: t("Spec search", "仕様検索") },
     ],
   },
   {

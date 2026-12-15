@@ -4,7 +4,7 @@ A local web app for learning the Nakamura-Tome lineup by layout: turrets, contro
 
 ## Languages
 
-The app opens in **Japanese**; the 日本語 | English switch at the top right changes it, and the choice is remembered in that browser. A link can force a language: add `?lang=en` or `?lang=ja` before the `#` (for example `https://nakamura-tome-learning-center.<account>.workers.dev/?lang=en#/lineup`).
+The app opens in **Japanese**; the 日本語 | English switch at the top right changes it, and the choice is remembered in that browser. A link can force a language: add `?lang=en` or `?lang=ja` before the `#` (for example `https://nakamura-tome-learning-center.sopumibusiness.workers.dev/?lang=en#/lineup`).
 
 Every piece of text is written in both languages next to each other: `L('English', '日本語')` in `src/data/` and `src/lib/`, `t('English', '日本語')` in the pages (`src/i18n.ts`). A test fails if any data text is missing its Japanese. The Japanese follows Nakamura-Tome's own wording (Options Guide Ver.4.0 JP and Japanese press releases): 上タレット／下タレット, L主軸／R主軸, 工具主軸, サブ主軸, 系統 for CH, パーツキャッチャ, タレットハンド, 工具主軸ハンド, 残材排出, テールストック, ノック式, and "op." as in the catalogs.
 
@@ -16,21 +16,15 @@ No Node.js? Open `Learning Center (offline).html` instead: the whole app in one 
 
 ### Hosting (Cloudflare)
 
-Every push to `main` deploys the site through `.github/workflows/deploy.yml`: the workflow runs the tests, builds, and runs `wrangler deploy`. The Worker in `worker/index.ts` serves the built site and the private spec-search API. It needs two repository secrets (Settings > Secrets and variables > Actions):
+Every push to `main` deploys the site to Cloudflare through `.github/workflows/deploy.yml`. The workflow runs the tests, builds, and runs `wrangler deploy` (static files only; see `wrangler.jsonc`). The address is https://nakamura-tome-learning-center.sopumibusiness.workers.dev.
+
+It needs two repository secrets, added under Settings > Secrets and variables > Actions:
 - `CLOUDFLARE_API_TOKEN`: a token made from the "Edit Cloudflare Workers" template;
-- `CLOUDFLARE_ACCOUNT_ID`: shown on the Cloudflare dashboard.
+- `CLOUDFLARE_ACCOUNT_ID`.
 
-Without them, the tests still run and the deploy is skipped. While the `VERCEL_TOKEN` secret exists, the old Vercel address is deployed too. Delete that secret to retire it.
+Without them, the tests still run and the deploy is skipped. To redeploy without a code change, open Actions > Deploy > Run workflow.
 
-**Spec search is private.** The spec table is **not in this repo**. It lives in Workers KV (namespace `nakamura-tome-specs`, which the workflow creates on the first deploy) and is served only after a shared password. Set the two passwords as Worker secrets in the Cloudflare dashboard (Workers > nakamura-tome-learning-center > Settings > Variables and secrets):
-- `SALES_PASSWORD` opens Spec search;
-- `EDITOR_PASSWORD` also opens the **Update data** page, `#/specs/update`.
-
-On Update data, an editor downloads the table as Excel, edits it, uploads it, sees every change, and publishes. Every version is kept and can be rolled back. Changing a password logs out everyone who used the old one.
-
-**Local copy:** keep the table in `src/data/private/` (git-ignored). It is used by `npm run dev`, the data tests, `npm run build:offline` (which embeds it, so keep that file inside the company) and `npm run specs:workbook` (which writes the master Excel for the first upload).
-
-A manual fallback: `npm run build:usb` also writes `web/nakamura-tome-learning-center/index.html`, which can be dragged onto https://vercel.com/drop.
+A manual fallback: `npm run build:usb` also writes `web/nakamura-tome-learning-center/index.html`, which can be opened directly from a shared folder or USB stick.
 
 ### Handing it out on a USB stick (Windows or Mac)
 
@@ -76,7 +70,7 @@ The top bar has six sections (Machines, Cutting, Software, Find a machine, Sales
 | Cutting | `#/cutting` | 7 animated lessons: more tools in the cut, L/R, upper/lower, balanced cut, superimposed (machine view / part view), wait points and time balance |
 | Software | `#/software` | NT Smart X functions, ChronoCut, Triangle Cut, programming software, solutions; what / prevents / one-line pitch / source |
 | Find a machine | `#/find` | Part questionnaire plus optional STEP/IGES file read in the browser (occt-import-js, LGPL-2.1, served from `public/occt/`); ranked shortlist with reasons |
-| Sales tools | `#/sales/<tab>` | Compare (3 machines side by side), machine intros to copy in EN/JA, new launches, spec search (`#/sales/specs?q=...`: the machine spec table row from the customer manuals, with document and page in both languages; no AI) |
+| Sales tools | `#/sales/<tab>` | Compare (3 machines side by side), machine intros to copy in EN/JA, new launches |
 | Progress | `#/progress` | What this browser has covered in each area; nothing is graded |
 | About | `#/about` | Sources and every judgment call |
 | Gallery | `#/gallery` | Every spec of every machine on one page, for reviewing the drawings (not linked in the nav) |
@@ -90,11 +84,6 @@ src/data/options.ts     parts catchers and tailstock types from the Options Guid
 src/data/notes.ts       judgment calls (why the data says what it says)
 src/lib/layout.ts       layout signatures, feature filters, name matching
 src/lib/quiz.ts         question generation for the four practice modes
-worker/index.ts         Cloudflare Worker: serves the site; private spec API (login, data, publish, rollback)
-src/lib/specData.ts     where the spec table comes from (the Worker, or the local private copy offline)
-src/lib/specSheet.ts    the spec table as an Excel workbook: read, validate, diff, compile (Update data page)
-src/pages/SpecAdmin.tsx Update data page (#/specs/update)
-src/lib/specSearch.ts   spec search: machine detection + keyword ranking (concept router, confidence states; accuracy tests live with the private data)
 src/components/MachineDiagram.tsx   the SVG drawing engine
 src/styles/             global.css (UI), diagram.css (drawings)
 ```
@@ -127,4 +116,4 @@ Color = direction: X red, Y green, Z blue, B (rotation) orange. Axis numbers fol
 
 ## Sources
 
-General Catalog E0701 (Dec 2024); Options Guide Ver.4.0 (Feb 2024) for turret sides, parts catchers and tailstock types; nakamura-tome.com and nakamura-tome.co.jp (Nov 2026); team conventions; Methods Machine Tools spec sheets for axis names. Specs (strokes, bar capacity, speeds) are left out of the drawings and lessons; they live only in the spec search, which shows the manual table and page for every value.
+General Catalog E0701 (Dec 2024); Options Guide Ver.4.0 (Feb 2024) for turret sides, parts catchers and tailstock types; nakamura-tome.com and nakamura-tome.co.jp (Nov 2026); team conventions; Methods Machine Tools spec sheets for axis names. Specs (strokes, bar capacity, speeds) are deliberately left out.

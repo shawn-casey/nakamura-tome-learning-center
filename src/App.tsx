@@ -14,7 +14,6 @@ import Cutting from './pages/Cutting';
 import Software from './pages/Software';
 import Finder from './pages/Finder';
 import Sales from './pages/Sales';
-import SpecAdmin from './pages/SpecAdmin';
 import Progress from './pages/Progress';
 import { PracticeHub, PracticeSession } from './pages/practice/Practice';
 
@@ -55,7 +54,6 @@ export default function App() {
           <Route path="/find" element={<Finder />} />
           <Route path="/sales" element={<Sales />} />
           <Route path="/sales/:tab" element={<Sales />} />
-          <Route path="/specs/update" element={<SpecAdmin />} />
           <Route path="/progress" element={<Progress />} />
           <Route path="/practice" element={<PracticeHub />} />
           <Route path="/practice/:mode" element={<PracticeSession />} />
