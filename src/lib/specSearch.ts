@@ -830,6 +830,9 @@ export interface AskOptions {
   pick?: string; // a hit key the user chose: answer with exactly that row
 }
 
+/** Machines whose unlabelled spec columns were checked on the PDF to follow the bar-capacity columns (WT-150II p.APP-2 / 付録-2). */
+const BAR_COLUMNS_CHECKED = new Set(['WT-150II']);
+
 export class SpecIndex {
   private docs: Doc[] = [];
   private df = new Map<string, number>();
@@ -960,6 +963,8 @@ export class SpecIndex {
       return { labels: h.rows.map((r) => tidyLabel(r.value)), from: 'header', lang: d.first.lang };
     }
     // 3. no header line: the bar capacity row, when it is split the same way into plain sizes ("A | B (OP)")
+    //    Only for machines where the PDF was checked to confirm the columns follow the bar sizes; elsewhere it is a guess.
+    if (!BAR_COLUMNS_CHECKED.has(d.first.model)) return null;
     const bar = table.find((x) => x.first.lang === d.first.lang && this.isConcept(CONCEPT_BY_ID.bar, x) && cols(x));
     if (!bar || bar === d || bar.rows.length !== rows.length || pageGap(bar.first.page, d.first.page) > 1) return null;
     const sizes = bar.rows.map((r) => /^\s*(\d+(?:\.\d+)?)\s*(?:\([\d.]+\))?\s*(\(op\.?\))?\s*$/i.exec(N(r.value)));
