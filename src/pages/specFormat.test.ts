@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 // The private spec table, when a local copy exists (CI skips the tests that need it).
 const files = import.meta.glob('../data/private/specTable.json', { eager: true, import: 'default' });
 const raw = files['../data/private/specTable.json'];
-import { decode } from '../lib/specSearch';
-import { cleanRemarks, convertsTo, figures, formatText, formatValue, imperialMismatch, labelCase, questionLang, sameFigures, splitUnit, tidy, unitFactor } from './specFormat';
+import { decode, type SpecRow } from '../lib/specSearch';
+import { cleanRemarks, convertsTo, figures, footnoteMarks, formatText, formatValue, imperialMismatch, labelCase, localLabel, optionLines, questionLang, sameFigures, shownLabels, splitUnit, tidy, unitFactor } from './specFormat';
 
 const plain = (s: string) => s.replace(/ /g, ' ');
 const f = (v: string, u: string) => plain(formatText(v, u));
@@ -158,5 +158,44 @@ describe('labels and notes', () => {
   it('reads the question language', () => {
     expect(questionLang('SC-100の機械質量')).toBe('ja');
     expect(questionLang('WT-150II coolant tank')).toBe('en');
+  });
+});
+
+// Made-up rows (no real spec values): option columns and their labels.
+const row = (option: string, value: string, lang: 'en' | 'ja' = 'en', remarks = ''): SpecRow => ({
+  model: 'M', edition: '', lang, group: 'G', item: 'I', option, value, unit: 'kW', remarks, doc: 'D', page: '1', other: '', ver: 'ej', conflict: '', conflictJa: '', xs: '', updated: '',
+});
+
+describe('option columns', () => {
+  it('reads a dash as "none here", never as a column label', () => {
+    const ls = optionLines([row('col1', '−'), row('col2', '9/8'), row('col3', '7/6')]);
+    expect(ls.every((l) => l.label !== '−')).toBe(true);
+    expect(ls.flatMap((l) => l.cells.map((c) => c.value))).toEqual(['−', '9/8', '7/6']);
+  });
+  it('labels unlabelled columns with names found elsewhere, merged cells once', () => {
+    const rows = [row('col1', '9/8'), row('col2', '7/6'), row('col3', '7/6'), row('col4', '−')];
+    const labels = shownLabels({ labels: ['φ11仕様', 'φ22仕様 (R側OP)', 'φ22仕様 (R側OP)', 'φ33仕様 (OP)'], from: 'twin', lang: 'ja' }, 'en');
+    expect(optionLines(rows, labels).map((l) => `${l.label}=${l.cells[0].value}`)).toEqual(['φ11=9/8', 'φ22 (R-side OP)=7/6', 'φ33 (OP)=−']);
+  });
+  it('names a bar-size column as the bar size, in the row’s language', () => {
+    expect(shownLabels({ labels: ['φ11', 'φ22 (OP)'], from: 'bar', lang: 'en' }, 'en')!.labels).toEqual(['Bar φ11', 'Bar φ22 (OP)']);
+    expect(shownLabels({ labels: ['φ11', 'φ22 (OP)'], from: 'bar', lang: 'ja' }, 'ja')!.labels).toEqual(['棒材φ11', '棒材φ22 (OP)']);
+  });
+  it('puts a label in the other language only when it can be put whole', () => {
+    expect(localLabel('φ22仕様 (R側OP)', 'ja', 'en')).toBe('φ22 (R-side OP)');
+    expect(localLabel('φ22 spec. (OP)', 'en', 'ja')).toBe('φ22仕様 (OP)');
+    expect(localLabel('ATC多数本仕様', 'ja', 'en')).toBe('ATC多数本仕様');
+  });
+});
+
+describe('table notes', () => {
+  it('keeps the numbers of several numbered notes in one remark', () => {
+    expect(cleanRemarks('11) 9/8 MOTOR-A 13)7/6 MOTOR-B')).toBe('11) 9/8 MOTOR-A 13) 7/6 MOTOR-B');
+    expect(cleanRemarks('23) Total weight')).toBe('Total weight');
+  });
+  it('finds bare note markers, whose text is on the manual page', () => {
+    expect(footnoteMarks([{ remarks: '10)' }])).toEqual(['10)']);
+    expect(footnoteMarks([{ remarks: '2) 3) 4)' }, { remarks: '3)' }])).toEqual(['2)', '3)', '4)']);
+    expect(footnoteMarks([{ remarks: 'S2 30min' }])).toEqual([]);
   });
 });

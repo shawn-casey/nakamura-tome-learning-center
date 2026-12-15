@@ -1,5 +1,6 @@
 // Display helpers for the spec search page. Presentation only: the spec table data is never changed,
 // and no conversion is computed. Every digit in a source value appears in the formatted text.
+import { isHeaderCell, isLabelCell, type ColumnLabels, type SpecRow } from '../lib/specSearch';
 
 /** A piece of a formatted value: v = the value as written, u = its unit, alt = the imperial figure in brackets. */
 export interface Seg {
@@ -209,10 +210,12 @@ export function labelCase(s: string): string {
 
 const balanced = (s: string) => (s.match(/\(/g)?.length ?? 0) === (s.match(/\)/g)?.length ?? 0);
 
-/** Table notes without bare footnote markers: "9)" -> "", "23) Total weight…" -> "Total weight…". */
+/** Table notes without bare footnote markers: "9)" -> "", "23) Total weight…" -> "Total weight…".
+ *  Several numbered notes in one ("11) motor A 13) motor B") keep their numbers: they say which is which. */
 export function cleanRemarks(s: string): string {
   let r = s.trim();
   if (/^(\d{1,2}\)\s*)+$/.test(r)) return '';
+  if ((r.match(/(^|\s)\d{1,2}\)\s*(?!\d{1,2}\))\S/g) ?? []).length >= 2) return r.replace(/(\d{1,2}\))(?=\S)/g, '$1 ').replace(/\s+/g, ' ');
   r = r.replace(/^(\d{1,2}\)\s*)+/, '');
   const m = /(\s+\d{1,2}\))+\s*$/.exec(r);
   if (m && balanced(r.slice(0, m.index))) r = r.slice(0, m.index);
@@ -234,4 +237,124 @@ export function sameFigures(a: string, b: string): boolean {
   if (!/hz/i.test(a) && !/hz/i.test(b)) return false;
   const nums = (v: string) => (v.replace(/[[(][^\])]*[\])]/g, ' ').replace(hz, ' ').match(/\d+(?:\.\d+)?/g) ?? []).map(Number).sort((x, y) => x - y).join(' ');
   return nums(a) !== '' && nums(a) === nums(b);
+}
+
+/** Bare footnote markers of a row ("10)", "2) 3) 4)"): the note's text is on the manual page, not in the table data. */
+export function footnoteMarks(rows: { remarks: string }[]): string[] {
+  const out: string[] = [];
+  for (const r of rows) {
+    const t = r.remarks.trim();
+    if (!/^(\d{1,2}\)\s*)+$/.test(t)) continue;
+    for (const m of t.match(/\d{1,2}\)/g) ?? []) if (!out.includes(m)) out.push(m);
+  }
+  return out;
+}
+
+// ---- option columns ---------------------------------------------------------------------------
+const isCol = (o: string) => /^col\d+$/.test(o);
+const hasNum = (v: string) => /\d/.test(v);
+const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
+
+/** A column label in the language of the row it labels: "φ65仕様 (R側OP)" -> "φ65 (R-side OP)" on an English card.
+ *  A label that cannot be put in that language whole stays as written. */
+export function localLabel(label: string, from: 'en' | 'ja', to: 'en' | 'ja'): string {
+  if (from === to) return label;
+  if (to === 'en') {
+    const t = label.replace(/仕様時?/g, '').replace(/R側/g, 'R-side ').replace(/L側/g, 'L-side ').replace(/標準/g, 'Standard ').replace(/\s+/g, ' ').replace(/\s+\)/g, ')').trim();
+    return /[぀-ヿ㐀-鿿]/.test(t) ? label : t;
+  }
+  const t = label.replace(/\s*\bspec\.?(?=$|\s|\))/gi, '仕様').replace(/R-side\s*/gi, 'R側').replace(/L-side\s*/gi, 'L側').replace(/^Standard\s*/i, '標準 ').trim();
+  return /[A-Za-z]{3,}/.test(t) ? label : t;
+}
+
+/** Column labels as shown on the row: in the row's language; a bar size labels its column as the bar size it is. */
+export function shownLabels(c: ColumnLabels | null, rowLang: 'en' | 'ja'): ColumnLabels | null {
+  if (!c) return null;
+  const labels = c.labels.map((l) => (c.from === 'bar' ? (rowLang === 'en' ? `Bar ${l}` : `棒材${l}`) : localLabel(l, c.lang, rowLang)));
+  return { ...c, labels };
+}
+
+/** Rows whose columns have no header (col1, col2, ...) are kept as the table's own lines. */
+function lines(rows: SpecRow[]): SpecRow[][] {
+  const out: SpecRow[][] = [];
+  for (const r of rows) {
+    const cur = out[out.length - 1];
+    if (!cur || r.option === 'col1' || cur.some((x) => x.option === r.option)) out.push([r]);
+    else cur.push(r);
+  }
+  return out;
+}
+
+export interface Line {
+  label: string;
+  cells: SpecRow[]; // empty: the manual leaves this cell blank
+  cond: string; // a condition from the table's remarks, when the rows differ by it
+}
+
+/**
+ * A row's values as labelled lines: option columns, header-less tables (with a header line), remark conditions.
+ * labels: names for unlabelled columns found elsewhere (the other manual's twin row, the table's header line).
+ */
+export function optionLines(rows: SpecRow[], labels: ColumnLabels | null = null): Line[] {
+  let out: Line[];
+  if (labels && labels.labels.length === rows.length && rows.every((r) => isCol(r.option))) {
+    out = [];
+    let last = '';
+    rows.forEach((r, i) => {
+      const k = `${labels.labels[i]}|${r.value}`;
+      if (k === last) return; // a merged cell split in two
+      last = k;
+      out.push({ label: labels.labels[i], cells: [r], cond: '' });
+    });
+    return out;
+  }
+  if (rows.some((r) => isCol(r.option))) {
+    out = [];
+    let header: SpecRow[] | null = null;
+    for (const line of lines(rows)) {
+      if (line.length > 1 && line.every((x) => isHeaderCell(x.value)) && line.some((x) => hasNum(x.value))) {
+        // a line of column headers ("φ65, φ71 | φ65, φ71 | φ80"): it labels the next line
+        header = line;
+        continue;
+      }
+      if (header && header.length === line.length && line.every((x) => !isLabelCell(x.value))) {
+        let last = '';
+        for (let i = 0; i < line.length; i++) {
+          const label = tidy(header[i].value);
+          const k = `${label}|${line[i].value}`;
+          if (k === last) continue; // merged cells repeat
+          last = k;
+          out.push({ label, cells: [line[i]], cond: '' });
+        }
+        header = null;
+        continue;
+      }
+      header = null;
+      const labelsOf = uniq(line.filter((x) => isLabelCell(x.value)).map((x) => tidy(x.value)));
+      const vals = line.filter((x) => !isLabelCell(x.value)).filter((x, i, a) => i === 0 || a[i - 1].value !== x.value);
+      // A line of labels only ("For … specification" with no figure): blank in the manual
+      if (!vals.length) out.push(labelsOf.length ? { label: labelsOf.join(', '), cells: [], cond: '' } : { label: '', cells: line.slice(0, 1), cond: '' });
+      else out.push({ label: labelsOf.join(', '), cells: vals, cond: '' });
+    }
+  } else {
+    out = rows.map((r) => ({ label: r.option ? tidy(r.option) : '', cells: [r], cond: '' }));
+  }
+  // Rows that differ only by their remark (又兵衛無し 19.8 / 又兵衛付き 23.0): the remark is the condition.
+  const rem = rows.map((r) => cleanRemarks(tidy(r.remarks)));
+  if (!rows.some((r) => isCol(r.option)) && rows.length > 1 && uniq(rem).length > 1) {
+    out.forEach((l, i) => {
+      if (!rem[i]) return;
+      if (!l.label) l.label = rem[i];
+      else if (l.label !== rem[i]) l.cond = rem[i];
+    });
+  }
+  return out;
+}
+
+/** The remark that belongs to the whole row (shown once as a note), '' when the rows differ by remark. */
+export function commonRemark(rows: SpecRow[]): string {
+  const rem = uniq(rows.map((r) => cleanRemarks(tidy(r.remarks))));
+  if (rows.some((r) => isCol(r.option))) return rem.length === 1 ? rem[0] : '';
+  if (rows.length > 1 && uniq(rows.map((r) => cleanRemarks(tidy(r.remarks)))).length > 1) return '';
+  return rem[0] ?? '';
 }

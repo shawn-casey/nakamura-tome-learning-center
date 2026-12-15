@@ -4,13 +4,13 @@ import { MODELS } from '../data/models';
 import { SPECS } from '../data/specs';
 import { t } from '../i18n';
 import {
-  decode, docKind, makeAsk, makeDetector, SpecIndex,
-  type Answer, type AskOptions, type Concept, type CrossEntry, type Hit, type SpecData, type SpecRow, type Variant,
+  decode, docKind, makeAsk, makeDetector, SpecIndex, stripModel,
+  type Answer, type AskOptions, type ColumnLabels, type Concept, type CrossEntry, type Hit, type SpecData, type SpecRow, type Variant,
 } from '../lib/specSearch';
 import { fetchSpecs, specsGeneration } from '../lib/specData';
 import { mark } from '../lib/storage';
 import SpecLogin from '../components/SpecLogin';
-import { cleanRemarks, figures, formatValue, imperialMismatch, labelCase, questionLang, sameFigures, tidy, type Seg } from './specFormat';
+import { commonRemark, figures, footnoteMarks, formatValue, imperialMismatch, labelCase, optionLines, questionLang, sameFigures, shownLabels, tidy, type Line, type Seg } from './specFormat';
 
 // ---------------------------------------------------------------------------
 // Data: private. Fetched from the site's Worker after the shared password (see lib/specData),
@@ -38,6 +38,7 @@ function loadEngine(): Promise<Gate> {
     const index = new SpecIndex(data.rows);
     learnUnits(data.rows);
     glossOf = (r) => index.otherLabel(r);
+    colLabelsOf = (rows) => index.columnLabels(rows);
     const tableOfSite = Object.fromEntries(Object.entries(data.site).map(([name, id]) => [id, name]));
     const site = MODELS.map((m) => ({ name: m.name, table: tableOfSite[m.id] ?? null }));
     return { kind: 'ready', e: { data, index, ask: makeAsk(index, makeDetector(index.models, site)), siteIdOf: (model: string) => data.site[model] } };
@@ -97,86 +98,13 @@ function editionLabel(e: string): string {
   return e;
 }
 
-const isCol = (o: string) => /^col\d$/.test(o);
 const hasNum = (v: string) => /\d/.test(v);
-/** A cell that names a condition rather than giving a value ("Standard", "12000 min-1 spec."). */
-const isLabelCell = (v: string) =>
-  !hasNum(v) || /(spec\.?|仕様時?)\s*(\((OP|op)\.?\))?$/.test(v.trim()) || (/仕様|spec/i.test(v) && /^[^\d±φ∅Ø.]/.test(v.trim())); // "ATC…本仕様 (…付き)": a condition, not a figure
-
-/** A column header that names a size or a version ("φ65, φ71", "12000 min-1 spec."). */
-const isHeaderCell = (v: string) => (isLabelCell(v) && hasNum(v)) || /^(\s*[φ∅Ø]\s*\d+(\.\d+)?\s*(\((OP|op)\.?\))?\s*[,、/]?)+\s*$/.test(v);
-
-/** Rows whose columns have no header (col1, col2, ...) are kept as the table's own lines. */
-function lines(rows: SpecRow[]): SpecRow[][] {
-  const out: SpecRow[][] = [];
-  for (const r of rows) {
-    const cur = out[out.length - 1];
-    if (!cur || r.option === 'col1' || cur.some((x) => x.option === r.option)) out.push([r]);
-    else cur.push(r);
-  }
-  return out;
-}
-
-interface Line {
-  label: string;
-  cells: SpecRow[]; // empty: the manual leaves this cell blank
-  cond: string; // a condition from the table's remarks, when the rows differ by it
-}
-
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))];
-
-/** A row's values as labelled lines: option columns, header-less tables (with a header line), remark conditions. */
-function optionLines(rows: SpecRow[]): Line[] {
-  let out: Line[];
-  if (rows.some((r) => isCol(r.option))) {
-    out = [];
-    let header: SpecRow[] | null = null;
-    for (const line of lines(rows)) {
-      if (line.length > 1 && line.every((x) => isHeaderCell(x.value)) && line.some((x) => hasNum(x.value))) {
-        // a line of column headers ("φ65, φ71 | φ65, φ71 | φ80"): it labels the next line
-        header = line;
-        continue;
-      }
-      if (header && header.length === line.length && line.every((x) => !isLabelCell(x.value))) {
-        let last = '';
-        for (let i = 0; i < line.length; i++) {
-          const label = tidy(header[i].value);
-          const k = `${label}|${line[i].value}`;
-          if (k === last) continue; // merged cells repeat
-          last = k;
-          out.push({ label, cells: [line[i]], cond: '' });
-        }
-        header = null;
-        continue;
-      }
-      header = null;
-      const labels = uniq(line.filter((x) => isLabelCell(x.value)).map((x) => tidy(x.value)));
-      const vals = line.filter((x) => !isLabelCell(x.value)).filter((x, i, a) => i === 0 || a[i - 1].value !== x.value);
-      // A line of labels only ("For … specification" with no figure): blank in the manual
-      if (!vals.length) out.push(labels.length ? { label: labels.join(', '), cells: [], cond: '' } : { label: '', cells: line.slice(0, 1), cond: '' });
-      else out.push({ label: labels.join(', '), cells: vals, cond: '' });
-    }
-  } else {
-    out = rows.map((r) => ({ label: r.option ? tidy(r.option) : '', cells: [r], cond: '' }));
-  }
-  // Rows that differ only by their remark (又兵衛無し 19.8 / 又兵衛付き 23.0): the remark is the condition.
-  const rem = rows.map((r) => cleanRemarks(tidy(r.remarks)));
-  if (!rows.some((r) => isCol(r.option)) && rows.length > 1 && uniq(rem).length > 1) {
-    out.forEach((l, i) => {
-      if (!rem[i]) return;
-      if (!l.label) l.label = rem[i];
-      else if (l.label !== rem[i]) l.cond = rem[i];
-    });
-  }
-  return out;
-}
-/** The remark that belongs to the whole row (shown once as a note), '' when the rows differ by remark. */
-function commonRemark(rows: SpecRow[]): string {
-  const rem = uniq(rows.map((r) => cleanRemarks(tidy(r.remarks))));
-  if (rows.some((r) => isCol(r.option))) return rem.length === 1 ? rem[0] : '';
-  if (rows.length > 1 && uniq(rows.map((r) => cleanRemarks(tidy(r.remarks)))).length > 1) return '';
-  return rem[0] ?? '';
-}
+/** Names for a row's unlabelled columns (the other manual's twin, the table's header line or bar row), set when the data loads. */
+let colLabelsOf: (rows: SpecRow[]) => ColumnLabels | null = () => null;
+const labelsFor = (rows: SpecRow[]) => shownLabels(colLabelsOf(rows), rows[0]?.lang ?? 'en');
+/** A row's values as labelled lines, its unlabelled columns named where the manuals name them. */
+const linesOf = (rows: SpecRow[]) => optionLines(rows, labelsFor(rows));
 
 // ---------------------------------------------------------------------------
 function Fmt({ segs }: { segs: Seg[] }) {
@@ -210,11 +138,11 @@ function lineText(l: Line): string {
   return [l.label, v, l.cond && `(${l.cond})`].filter(Boolean).join(' ');
 }
 function hitText(h: Hit): string {
-  return optionLines(h.rows).map(lineText).join('; ');
+  return linesOf(h.rows).map(lineText).join('; ');
 }
 
 function Values({ rows }: { rows: SpecRow[] }) {
-  const ls = optionLines(rows);
+  const ls = linesOf(rows);
   if (ls.length === 1 && !ls[0].label && !ls[0].cond && ls[0].cells.length === 1) {
     const segs = segsOf(ls[0].cells[0]);
     return (
@@ -353,6 +281,9 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
   const help = helper(r, a.concept);
   const single = main.length === 1;
   const remark = single ? commonRemark(main[0].rows) : '';
+  // a bare note number ("10)"): the note's text is on the manual page, so the card points there
+  const marks = single ? footnoteMarks(main[0].rows) : [];
+  const barCols = main.some((h) => colLabelsOf(h.rows)?.from === 'bar');
   const none = single && notEquipped(main);
   return (
     <article className={`card spec-card${conflicts.length ? ' is-conflict' : ''}`}>
@@ -391,7 +322,7 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
         <table className="spec-multi">
           <tbody>
             {main.map((h) => {
-              const ls = optionLines(h.rows);
+              const ls = linesOf(h.rows);
               return (
                 <tr key={h.key}>
                   <th scope="row">
@@ -437,6 +368,23 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
           {remark}
         </p>
       )}
+      {marks.length > 0 && (
+        <p className="spec-note">
+          <span className="spec-note-label">{t('Note', '備考')}</span>
+          {t(
+            `The manual marks this value with note ${marks.join(' ')}. Read that note in the manual's spec table before quoting.`,
+            `取説ではこの値に注記 ${marks.join(' ')} が付いています。引用前に取説の仕様表の注記をご確認ください。`,
+          )}
+        </p>
+      )}
+      {barCols && (
+        <p className="spec-note">
+          {t(
+            'The manual does not name these columns. The labels are the bar sizes its bar capacity row gives in the same columns.',
+            '取説ではこの列に名前がありません。同じ表の棒材作業能力の行が同じ列に示す棒材径を列名として表示しています。',
+          )}
+        </p>
+      )}
       {a.variants.length > 0 && <Variants variants={a.variants} />}
       {a.sameIn.length > 0 && (
         <p className="spec-note">{t(`Same value in: ${a.sameIn.map(editionLabel).join(', ')}`, `同じ値：${a.sameIn.map(editionLabel).join('、')}`)}</p>
@@ -458,7 +406,7 @@ function Variants({ variants }: { variants: Variant[] }) {
               {v.hits.map((h) => (
                 <span key={h.key} className="spec-multi-line">
                   {v.hits.length > 1 && <span className="spec-multi-lbl">{itemName(h.rows[0])}</span>}
-                  {optionLines(h.rows).map((l, i) => (
+                  {linesOf(h.rows).map((l, i) => (
                     <span key={i} className="spec-variant-line">
                       {l.label && <span className="spec-multi-lbl">{l.label}</span>}
                       <Cells cells={l.cells} />
@@ -480,7 +428,7 @@ function Variants({ variants }: { variants: Variant[] }) {
 
 function AlsoRow({ hit }: { hit: Hit }) {
   const r = hit.rows[0];
-  const items = optionLines(hit.rows);
+  const items = linesOf(hit.rows);
   return (
     <li className={r.conflict ? 'is-conflict' : undefined}>
       <div className="spec-also-name">
@@ -525,12 +473,18 @@ function NotSure({ a, choose }: { a: Answer; choose: (h: Hit) => void }) {
   }
   const m = plainName(a.machine?.name ?? '');
   const missing = a.missing.filter((x) => !/^[A-Z0-9/]+$/.test(x)).map((x) => `“${x}”`);
+  const unasked = a.unasked.map((x) => `“${x}”`);
   return (
     <div className="note spec-unsure" role="status">
       <p>
         <strong>{t('Not sure which spec you mean.', '確信がありません。どの仕様のことですか？')}</strong>{' '}
         {missing.length > 0 &&
           t(`No row of the ${m} spec table says ${missing.join(' and ')}, so none is shown as the answer. `, `${m} の仕様表に${missing.join('・')}を含む行がないため、回答としては表示しません。`)}
+        {!missing.length && unasked.length > 0 &&
+          t(
+            `The row that matches also says ${unasked.join(' and ')}, which the question does not ask for: it is another spec, so it is not shown as the answer. `,
+            `該当する行には質問にない${unasked.join('・')}が含まれ、別の仕様のため、回答としては表示しません。`,
+          )}
         {t(`Pick one of these rows from the ${m} spec table, or add a word to the question:`, `${m} の仕様表から選ぶか、質問に言葉を足してください。`)}
       </p>
       <ul className="spec-choices">
@@ -546,7 +500,7 @@ function NotSure({ a, choose }: { a: Answer; choose: (h: Hit) => void }) {
                 </span>
               </span>
               <span className="spec-choice-val">
-                {optionLines(h.rows).map((l, i) => (
+                {linesOf(h.rows).map((l, i) => (
                   <span key={i} className="spec-choice-line">
                     {l.label && <span className="spec-multi-lbl">{l.label}</span>}
                     <Cells cells={l.cells} />
@@ -586,7 +540,7 @@ function CrossList({ a, link }: { a: Answer; link: (c: CrossEntry) => string }) 
           {editionLabel(x.edition) && <span className="spec-cross-ed">{editionLabel(x.edition)}</span>}
         </th>
         <td>
-          {optionLines(x.hit.rows).map((l, i) => (
+          {linesOf(x.hit.rows).map((l, i) => (
             <span key={i} className="spec-multi-line">
               {l.label && <span className="spec-multi-lbl">{l.label}</span>}
               <Cells cells={l.cells} />
@@ -658,7 +612,7 @@ function toBlocks(rows: SpecRow[]): Block[] {
     let j = i + 1;
     while (j < rows.length && rows[j].group === r.group && rows[j].item === r.item) j++;
     const part = rows.slice(i, j);
-    const ls = optionLines(part);
+    const ls = linesOf(part);
     let b = out[out.length - 1];
     if (!b || b.group !== r.group) {
       b = { group: r.group, lines: [] };
@@ -807,10 +761,16 @@ const EXAMPLES = () =>
   );
 
 function MachinePicker({ e, q, run }: { e: Engine; q: string; run: (s: string) => void }) {
+  // the machines the question already names come out, so the chosen one is the only one ("WT-150II vs WT-150V")
+  const key = (s: string) => s.normalize('NFKC').toUpperCase().replace(/Ⅱ/g, 'II').replace(/[^A-Z0-9]/g, '');
+  const spec = e.index.models
+    .reduce((s, m) => (key(s).includes(key(m)) || key(s).includes(key(m).replace(/II/g, '2')) ? stripModel(s, m) : s), q)
+    .replace(/\s+/g, ' ')
+    .trim();
   return (
     <div className="spec-chips">
       {e.index.models.map((m) => (
-        <button key={m} type="button" className="chip" onClick={() => run(`${m} ${q}`)}>
+        <button key={m} type="button" className="chip" onClick={() => run(`${m} ${spec}`)}>
           {m}
         </button>
       ))}
