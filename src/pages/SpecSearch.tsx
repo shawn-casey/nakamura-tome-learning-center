@@ -10,7 +10,7 @@ import {
 import { fetchSpecs, specsGeneration } from '../lib/specData';
 import { mark } from '../lib/storage';
 import SpecLogin from '../components/SpecLogin';
-import { cleanRemarks, figures, formatValue, imperialMismatch, labelCase, questionLang, tidy, type Seg } from './specFormat';
+import { cleanRemarks, figures, formatValue, imperialMismatch, labelCase, questionLang, sameFigures, tidy, type Seg } from './specFormat';
 
 // ---------------------------------------------------------------------------
 // Data: private. Fetched from the site's Worker after the shared password (see lib/specData),
@@ -36,12 +36,30 @@ function loadEngine(): Promise<Gate> {
     }
     const data = decode(load.data as never);
     const index = new SpecIndex(data.rows);
+    learnUnits(data.rows);
+    glossOf = (r) => index.otherLabel(r);
     const tableOfSite = Object.fromEntries(Object.entries(data.site).map(([name, id]) => [id, name]));
     const site = MODELS.map((m) => ({ name: m.name, table: tableOfSite[m.id] ?? null }));
     return { kind: 'ready', e: { data, index, ask: makeAsk(index, makeDetector(index.models, site)), siteIdOf: (model: string) => data.site[model] } };
   });
   return engine;
 }
+
+// A row with no unit, whose same item in another manual of the same machine gives the same figures with a unit:
+// that unit, so the big number is never bare.
+const unitKey = (r: SpecRow) => [r.model, r.lang, r.item.replace(/\s+/g, ''), figures(r.value)].join('|');
+let borrowed = new Map<string, string>();
+function learnUnits(rows: SpecRow[]) {
+  borrowed = new Map();
+  for (const r of rows) if (r.unit.trim() && /\d/.test(r.value) && !borrowed.has(unitKey(r))) borrowed.set(unitKey(r), r.unit);
+}
+const unitOf = (r: SpecRow) => r.unit || (/\d/.test(r.value) ? (borrowed.get(unitKey(r)) ?? '') : '');
+/** The row's label in the other language (its twin's, or the one other machines use), for a reader of the other language. */
+let glossOf: (r: SpecRow) => string = () => '';
+
+/** "Not equipped" / なし: the machine does not have this unit. */
+const NONE = /^(not equipped|none|なし|無し|設定なし|装備なし)$/i;
+const notEquipped = (hs: Hit[]) => hs.every((h) => h.rows.every((x) => NONE.test(tidy(x.value).trim())));
 
 // ---------------------------------------------------------------------------
 type Lang = 'en' | 'ja';
@@ -68,7 +86,9 @@ function editionLabel(e: string): string {
     'operation manual table': ['Operation manual', '取扱説明書'],
     'Specification & Parameter book (newer)': ['Specification & Parameter book (newer)', '仕様・パラメータ説明書（新版）'],
     'sales brochure': ['Catalog', 'カタログ'],
-    'sub spindle (MATA-BEI) spec': ['Sub spindle (MATA-BEI) spec', '又兵衛仕様'],
+    // This edition name is on a manual that covers the machine with and without the MATA-BEI sub spindle;
+    // it says only "MATA-BEI", so it is shown as what the manual really covers.
+    'sub spindle (MATA-BEI) spec': ['Standard and MATA-BEI sub spindle versions', '又兵衛なし・又兵衛付き 両仕様'],
     'standard / Y-axis spec': ['Standard / Y-axis spec', '標準／Y軸仕様'],
   };
   if (known[e]) return t(known[e][0], known[e][1]);
@@ -80,7 +100,8 @@ function editionLabel(e: string): string {
 const isCol = (o: string) => /^col\d$/.test(o);
 const hasNum = (v: string) => /\d/.test(v);
 /** A cell that names a condition rather than giving a value ("Standard", "12000 min-1 spec."). */
-const isLabelCell = (v: string) => !hasNum(v) || /(spec\.?|仕様時?)\s*(\((OP|op)\.?\))?$/.test(v.trim());
+const isLabelCell = (v: string) =>
+  !hasNum(v) || /(spec\.?|仕様時?)\s*(\((OP|op)\.?\))?$/.test(v.trim()) || (/仕様|spec/i.test(v) && /^[^\d±φ∅Ø.]/.test(v.trim())); // "ATC…本仕様 (…付き)": a condition, not a figure
 
 /** A column header that names a size or a version ("φ65, φ71", "12000 min-1 spec."). */
 const isHeaderCell = (v: string) => (isLabelCell(v) && hasNum(v)) || /^(\s*[φ∅Ø]\s*\d+(\.\d+)?\s*(\((OP|op)\.?\))?\s*[,、/]?)+\s*$/.test(v);
@@ -98,7 +119,7 @@ function lines(rows: SpecRow[]): SpecRow[][] {
 
 interface Line {
   label: string;
-  cells: SpecRow[];
+  cells: SpecRow[]; // empty: the manual leaves this cell blank
   cond: string; // a condition from the table's remarks, when the rows differ by it
 }
 
@@ -131,7 +152,8 @@ function optionLines(rows: SpecRow[]): Line[] {
       header = null;
       const labels = uniq(line.filter((x) => isLabelCell(x.value)).map((x) => tidy(x.value)));
       const vals = line.filter((x) => !isLabelCell(x.value)).filter((x, i, a) => i === 0 || a[i - 1].value !== x.value);
-      if (!vals.length) out.push({ label: '', cells: line.slice(0, 1), cond: '' });
+      // A line of labels only ("For … specification" with no figure): blank in the manual
+      if (!vals.length) out.push(labels.length ? { label: labels.join(', '), cells: [], cond: '' } : { label: '', cells: line.slice(0, 1), cond: '' });
       else out.push({ label: labels.join(', '), cells: vals, cond: '' });
     }
   } else {
@@ -166,12 +188,25 @@ function Fmt({ segs }: { segs: Seg[] }) {
     </>
   );
 }
-const segsOf = (r: SpecRow) => formatValue(tidy(r.value), r.unit);
+const segsOf = (r: SpecRow) => formatValue(tidy(r.value), unitOf(r));
+const BLANK = () => t('blank in the manual', '取説では空欄');
+function Cells({ cells }: { cells: SpecRow[] }) {
+  if (!cells.length) return <span className="spec-blank">{BLANK()}</span>;
+  return (
+    <>
+      {cells.map((c, j) => (
+        <span key={j} className="spec-cell">
+          <Fmt segs={segsOf(c)} />
+        </span>
+      ))}
+    </>
+  );
+}
 const textOf = (segs: Seg[]) => segs.map((s) => s.t).join('');
 const plainText = (s: string) => s.replace(/ /g, ' ');
 
 function lineText(l: Line): string {
-  const v = l.cells.map((c) => textOf(segsOf(c))).join(' | ');
+  const v = l.cells.length ? l.cells.map((c) => textOf(segsOf(c))).join(' | ') : `(${BLANK()})`;
   return [l.label, v, l.cond && `(${l.cond})`].filter(Boolean).join(' ');
 }
 function hitText(h: Hit): string {
@@ -183,7 +218,7 @@ function Values({ rows }: { rows: SpecRow[] }) {
   if (ls.length === 1 && !ls[0].label && !ls[0].cond && ls[0].cells.length === 1) {
     const segs = segsOf(ls[0].cells[0]);
     return (
-      <p className={`spec-big${textOf(segs).length > 26 ? ' is-long' : ''}`}>
+      <p className={`spec-big${textOf(segs).replace(/[\u3000-\u9fff\uff00-\uffef]/g, 'xx').length > 26 ? ' is-long' : ''}`}>
         <Fmt segs={segs} />
       </p>
     );
@@ -196,11 +231,7 @@ function Values({ rows }: { rows: SpecRow[] }) {
           <tr key={i}>
             {labelled && <th scope="row">{x.label}</th>}
             <td>
-              {x.cells.map((c, j) => (
-                <span key={j} className="spec-cell">
-                  <Fmt segs={segsOf(c)} />
-                </span>
-              ))}
+              <Cells cells={x.cells} />
               {x.cond && <span className="spec-cond">{x.cond}</span>}
             </td>
           </tr>
@@ -225,12 +256,16 @@ function langNote(r: SpecRow, machineHasOther: boolean) {
 const conflictText = (r: SpecRow) => t(r.conflict, r.conflictJa || r.conflict);
 const itemName = (r: SpecRow) => labelCase(tidy(r.item));
 const groupName = (r: SpecRow) => labelCase(tidy(r.group));
-/** The concept's name in the page language, as a helper beside a label in the other language. */
+/** Beside a label in the other language: the label the other manuals use for it, else the concept's name. */
 const helper = (r: SpecRow, c: Concept | null) => {
-  if (!c) return '';
   const ui = t<Lang>('en', 'ja');
-  return r.lang !== ui ? t(c.en, c.ja) : '';
+  if (r.lang === ui) return '';
+  const g = tidy(glossOf(r));
+  if (g && g !== tidy(r.item)) return labelCase(g);
+  return c ? t(c.en, c.ja) : '';
 };
+/** A gloss for list rows (other rows, choices): only the other manuals' label. */
+const gloss = (r: SpecRow) => (r.lang === t<Lang>('en', 'ja') ? '' : labelCase(tidy(glossOf(r))));
 
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
@@ -275,7 +310,7 @@ function SourceFooter({ hits, note }: { hits: Hit[]; note: string }) {
   // The other manual's values, when its figures differ and the data does not already flag a conflict
   const differs = hits.some((h) => h.rows.some((x) => {
     const p = parseOther(x.other);
-    return p && figures(p.value) !== figures(x.value);
+    return p && !sameFigures(p.value, x.value);
   }));
   const conflict = hits.some((h) => h.rows.some((x) => x.conflict));
   const otherValues = uniq(others.filter((x) => hasNum(x.value)).map((x) => tidy(x.value))).join(' / ');
@@ -318,6 +353,7 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
   const help = helper(r, a.concept);
   const single = main.length === 1;
   const remark = single ? commonRemark(main[0].rows) : '';
+  const none = single && notEquipped(main);
   return (
     <article className={`card spec-card${conflicts.length ? ' is-conflict' : ''}`}>
       <p className="spec-machine">
@@ -344,7 +380,12 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
           {a.concept && main.every((h) => h.rows[0].item === r.item) && <span className="spec-item-help"> · {itemName(r)}</span>}
         </h2>
       )}
-      {single ? (
+      {none ? (
+        <p className="spec-big spec-none">
+          {t(`Not equipped on the ${plainName(r.model)}`, `${plainName(r.model)} には装備されていません`)}
+          <span className="spec-none-src">{t(`The manual reads “${tidy(r.value)}”.`, `取説の記載：「${tidy(r.value)}」`)}</span>
+        </p>
+      ) : single ? (
         <Values rows={main[0].rows} />
       ) : (
         <table className="spec-multi">
@@ -354,18 +395,16 @@ function AnswerCard({ a, siteId, note }: { a: Answer; siteId?: string; note: str
               return (
                 <tr key={h.key}>
                   <th scope="row">
+                    {main.some((x) => x.rows[0].group !== r.group) && <span className="spec-multi-grp">{groupName(h.rows[0])}</span>}
                     {itemName(h.rows[0])}
+                    {gloss(h.rows[0]) && <span className="spec-gloss">{gloss(h.rows[0])}</span>}
                     {main.some((x) => x.rows[0].page !== r.page) && <span className="spec-multi-pg">p.{h.rows[0].page}</span>}
                   </th>
                   <td>
                     {ls.map((l, i) => (
                       <span key={i} className="spec-multi-line">
                         {l.label && <span className="spec-multi-lbl">{l.label}</span>}
-                        {l.cells.map((c, j) => (
-                          <span key={j} className="spec-cell">
-                            <Fmt segs={segsOf(c)} />
-                          </span>
-                        ))}
+                        <Cells cells={l.cells} />
                         {l.cond && <span className="spec-cond">{l.cond}</span>}
                       </span>
                     ))}
@@ -422,11 +461,7 @@ function Variants({ variants }: { variants: Variant[] }) {
                   {optionLines(h.rows).map((l, i) => (
                     <span key={i} className="spec-variant-line">
                       {l.label && <span className="spec-multi-lbl">{l.label}</span>}
-                      {l.cells.map((c, j) => (
-                        <span key={j} className="spec-cell">
-                          <Fmt segs={segsOf(c)} />
-                        </span>
-                      ))}
+                      <Cells cells={l.cells} />
                       {l.cond && <span className="spec-cond">{l.cond}</span>}
                     </span>
                   ))}
@@ -450,6 +485,7 @@ function AlsoRow({ hit }: { hit: Hit }) {
     <li className={r.conflict ? 'is-conflict' : undefined}>
       <div className="spec-also-name">
         <span className="spec-also-item">{itemName(r)}</span>
+        {gloss(r) && <span className="spec-gloss">{gloss(r)}</span>}
         <span className="spec-also-grp">
           {editionLabel(r.edition) && `${editionLabel(r.edition)} › `}
           {groupName(r)}
@@ -459,11 +495,7 @@ function AlsoRow({ hit }: { hit: Hit }) {
         {items.map((x, i) => (
           <span key={i} className="spec-also-line">
             {x.label && <span className="spec-also-lbl">{x.label}</span>}
-            {x.cells.map((c, j) => (
-              <span key={j} className="spec-cell">
-                <Fmt segs={segsOf(c)} />
-              </span>
-            ))}
+            <Cells cells={x.cells} />
             {x.cond && <span className="spec-cond">{x.cond}</span>}
           </span>
         ))}
@@ -474,7 +506,7 @@ function AlsoRow({ hit }: { hit: Hit }) {
         )}
       </div>
       <span className="spec-also-pg">
-        {r.doc} p.{r.page}
+        <span>{r.doc}</span> <span className="spec-nowrap">p.{r.page}</span>
       </span>
     </li>
   );
@@ -482,24 +514,53 @@ function AlsoRow({ hit }: { hit: Hit }) {
 
 /** "Not sure which spec you mean": the top candidates as choices, never a confident card. */
 function NotSure({ a, choose }: { a: Answer; choose: (h: Hit) => void }) {
-  const cands = a.hits.slice(0, 3);
+  // The same spec with the same value from two manuals of the machine is one choice, not two.
+  const cands: { h: Hit; also: string[] }[] = [];
+  for (const h of a.hits) {
+    const r = h.rows[0];
+    const same = cands.find((c) => itemName(c.h.rows[0]) === itemName(r) && groupName(c.h.rows[0]) === groupName(r) && hitText(c.h) === hitText(h));
+    if (same) {
+      if (same.h.rows[0].doc !== r.doc) same.also.push(`${r.doc} p.${r.page}`);
+    } else if (cands.length < 3) cands.push({ h, also: [] });
+  }
+  const m = plainName(a.machine?.name ?? '');
+  const missing = a.missing.filter((x) => !/^[A-Z0-9/]+$/.test(x)).map((x) => `“${x}”`);
   return (
     <div className="note spec-unsure" role="status">
       <p>
         <strong>{t('Not sure which spec you mean.', '確信がありません。どの仕様のことですか？')}</strong>{' '}
-        {t(`Pick one of these rows from the ${a.machine?.name ?? ''} spec table, or add a word to the question:`, `${a.machine?.name ?? ''} の仕様表から選ぶか、質問に言葉を足してください。`)}
+        {missing.length > 0 &&
+          t(`No row of the ${m} spec table says ${missing.join(' and ')}, so none is shown as the answer. `, `${m} の仕様表に${missing.join('・')}を含む行がないため、回答としては表示しません。`)}
+        {t(`Pick one of these rows from the ${m} spec table, or add a word to the question:`, `${m} の仕様表から選ぶか、質問に言葉を足してください。`)}
       </p>
       <ul className="spec-choices">
-        {cands.map((h) => (
+        {cands.map(({ h, also }) => (
           <li key={h.key}>
             <button type="button" onClick={() => choose(h)}>
               <span className="spec-choice-item">
                 {itemName(h.rows[0])}
-                <span className="spec-choice-grp">{groupName(h.rows[0])}</span>
+                {gloss(h.rows[0]) && <span className="spec-gloss">{gloss(h.rows[0])}</span>}
+                <span className="spec-choice-grp">
+                  {editionLabel(h.rows[0].edition) && `${editionLabel(h.rows[0].edition)} › `}
+                  {groupName(h.rows[0])}
+                </span>
               </span>
-              <span className="spec-choice-val">{plainText(hitText(h)).slice(0, 80)}</span>
+              <span className="spec-choice-val">
+                {optionLines(h.rows).map((l, i) => (
+                  <span key={i} className="spec-choice-line">
+                    {l.label && <span className="spec-multi-lbl">{l.label}</span>}
+                    <Cells cells={l.cells} />
+                    {l.cond && <span className="spec-cond">{l.cond}</span>}
+                  </span>
+                ))}
+              </span>
               <span className="spec-choice-pg">
-                {h.rows[0].doc} p.{h.rows[0].page}
+                <span>{h.rows[0].doc}</span> <span className="spec-nowrap">p.{h.rows[0].page}</span>
+                {also.map((x) => (
+                  <span key={x} className="spec-choice-also">
+                    {t(`also ${x}`, `${x} にも同じ値`)}
+                  </span>
+                ))}
               </span>
             </button>
           </li>
@@ -528,11 +589,7 @@ function CrossList({ a, link }: { a: Answer; link: (c: CrossEntry) => string }) 
           {optionLines(x.hit.rows).map((l, i) => (
             <span key={i} className="spec-multi-line">
               {l.label && <span className="spec-multi-lbl">{l.label}</span>}
-              {l.cells.map((cell, j) => (
-                <span key={j} className="spec-cell">
-                  <Fmt segs={segsOf(cell)} />
-                </span>
-              ))}
+              <Cells cells={l.cells} />
             </span>
           ))}
         </td>
@@ -617,7 +674,7 @@ function toBlocks(rows: SpecRow[]): Block[] {
         item,
         label,
         cells,
-        page: cells[0].page,
+        page: (cells[0] ?? part[0]).page,
         conflict: cells.map(conflictText).find(Boolean) ?? '',
         text: [group, item, label, ...cells.map((c) => textOf(segsOf(c)))].join(' ').normalize('NFKC').toLowerCase(),
       });
@@ -724,11 +781,7 @@ function MachineTable({ e, model, lang }: { e: Engine; model: string; lang: Lang
                     <td className="spec-td-item">{first ? l.item : <span className="visually-hidden">{l.item}</span>}</td>
                     {hasOpt && <td className="spec-td-opt">{l.label}</td>}
                     <td className="spec-td-val">
-                      {l.cells.map((c, j) => (
-                        <span key={j} className="spec-cell">
-                          <Fmt segs={segsOf(c)} />
-                        </span>
-                      ))}
+                      <Cells cells={l.cells} />
                       {l.conflict && (
                         <span className="spec-flag" title={l.conflict}>
                           ⚠ {t('EN/JP differ', '日英で相違')}
@@ -784,7 +837,12 @@ export default function SpecSearch() {
     const bar = a?.parentElement;
     if (a && bar && bar.scrollWidth > bar.clientWidth) {
       const right = a.offsetLeft + a.offsetWidth - bar.offsetLeft;
-      if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth + 8;
+      if (right > bar.scrollLeft + bar.clientWidth) {
+        // scroll to a tab's left edge, so no tab is left half cut ("are" for "Compare")
+        const need = right - bar.clientWidth + 8;
+        const edges = [...bar.querySelectorAll<HTMLElement>('a')].map((x) => x.offsetLeft - bar.offsetLeft).filter((x) => x >= need);
+        bar.scrollLeft = edges.length ? Math.min(...edges) : need;
+      }
     }
   }, []);
   // Keep the box in step with the address (examples, back/forward).
@@ -897,10 +955,16 @@ export default function SpecSearch() {
       {e && answer?.state === 'no-row' && (
         <div className="note spec-norow" role="status">
           <p>
-            <strong>{t(`No ${cLabel} row in the ${m} spec table.`, `${m} の仕様表に${cLabel}の行はありません。`)}</strong>
+            <strong>
+              {answer.concept?.id === 'nc'
+                ? t(`NC specifications are not covered: the ${m} spec table has no NC unit row.`, `NC仕様は収録していません。${m} の仕様表に NC装置の行はありません。`)
+                : t(`No ${cLabel} row in the ${m} spec table.`, `${m} の仕様表に${cLabel}の行はありません。`)}
+            </strong>
           </p>
           <p className="small">
-            {t('The manual’s spec table does not list it. All its specs are below.', '取説の仕様表には記載がありません。下に全仕様を表示しています。')}
+            {answer.concept?.id === 'nc'
+              ? t('Ask the NC team or check the NC manual. The machine’s spec table is below.', 'NC担当にお問い合わせいただくか、NC取扱説明書をご確認ください。下に機械の全仕様を表示しています。')
+              : t('The manual’s spec table does not list it. All its specs are below.', '取説の仕様表には記載がありません。下に全仕様を表示しています。')}
           </p>
         </div>
       )}
@@ -917,11 +981,11 @@ export default function SpecSearch() {
       {e && answer?.state === 'answer' && (
         <>
           <AnswerCard a={answer} siteId={e.siteIdOf(answer.main[0].model)} note={note} />
-          {answer.hits.length > 1 && (
+          {answer.others.length > 0 && (
             <section className="spec-also">
               <h3>{t('Other rows that match', 'その他の候補')}</h3>
               <ul>
-                {answer.hits.slice(1, 5).map((h) => (
+                {answer.others.map((h) => (
                   <AlsoRow key={h.key} hit={h} />
                 ))}
               </ul>

@@ -817,6 +817,11 @@ details.calls[open] summary { margin-bottom: 10px; }
   .subnav-inner { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 0; }
   .subnav-inner::-webkit-scrollbar { display: none; }
   .subnav a { padding: 0 14px; height: 42px; font-size: 13px; }
+}
+@media (max-width: 430px) {
+  /* phones: four tabs fit in 390 px without scrolling, so none is cut ("are" for "Compare") */
+  .subnav-inner { gap: 0; }
+  .subnav a { padding: 0 8px; }
   .roles { grid-template-columns: 1fr; }
   .fit-head { grid-template-columns: 28px 1fr; }
   .fit-body { grid-template-columns: 1fr; }
@@ -893,7 +898,13 @@ h2.spec-item { font-size: 22px; line-height: 1.4; text-transform: none; letter-s
 .spec-also-lbl { font-weight: 500; font-size: 13px; color: var(--ink-3); margin-right: 8px; }
 .spec-also .spec-u, .spec-table .spec-u { font-weight: 500; color: var(--ink-2); }
 .spec-also .spec-alt, .spec-table .spec-alt { font-weight: 500; font-size: 0.87em; color: var(--ink-3); }
-.spec-also-pg { font-size: 13px; color: var(--ink-3); text-align: right; white-space: nowrap; }
+.spec-also-pg { font-size: 13px; color: var(--ink-3); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.spec-nowrap { white-space: nowrap; }
+.spec-gloss { display: block; font-weight: 500; font-size: 12px; color: var(--ink-3); }
+.spec-blank { font: 500 13px var(--font-body); color: var(--ink-3); font-style: italic; }
+.spec-none { font: 700 32px/1.25 var(--font-display); }
+.spec-none-src { display: block; margin-top: 6px; font: 500 14px var(--font-body); color: var(--ink-2); }
+.spec-multi-grp { display: block; font-weight: 500; font-size: 12px; color: var(--ink-3); }
 .spec-flag { display: inline-block; margin-left: 8px; color: var(--danger); font: 600 12px/1.4 var(--font-body); white-space: nowrap; }
 
 /* All specs for the machine: a dense reference table */
@@ -988,12 +999,15 @@ h2.spec-item { font-size: 22px; line-height: 1.4; text-transform: none; letter-s
 .spec-variant-pg { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .spec-unsure, .spec-norow { border-left: 4px solid #e0a100; }
 .spec-choices { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
-.spec-choices button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: baseline; width: 100%; text-align: left; padding: 10px 12px; background: #fff; border: 1px solid var(--line-2); font: inherit; color: var(--ink); cursor: pointer; }
+.spec-choices button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 11em); gap: 12px; align-items: baseline; width: 100%; text-align: left; padding: 10px 12px; background: #fff; border: 1px solid var(--line-2); font: inherit; color: var(--ink); cursor: pointer; }
 .spec-choices button:hover { border-color: var(--accent); }
 .spec-choices button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .spec-choice-item { font-weight: 700; display: flex; flex-direction: column; }
 .spec-choice-grp, .spec-choice-pg { font-weight: 500; font-size: 12px; color: var(--ink-3); }
-.spec-choice-val { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spec-choice-val { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.spec-choice-line { display: block; }
+.spec-choice-pg { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.spec-choice-also { display: block; }
 .spec-crossbox { padding: 22px 28px; margin-bottom: 8px; border-left: 4px solid var(--accent); }
 .spec-cross { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-variant-numeric: tabular-nums; }
 .spec-cross th, .spec-cross td { text-align: left; vertical-align: baseline; padding: 7px 12px 7px 0; border-top: 1px solid var(--line); }
@@ -1016,7 +1030,8 @@ h2.spec-item { font-size: 22px; line-height: 1.4; text-transform: none; letter-s
   .spec-multi td { font-size: 22px; }
   .spec-variants li { grid-template-columns: minmax(0, 1fr) auto; }
   .spec-variant-val { grid-column: 1 / -1; grid-row: 2; }
-  .spec-choices button { grid-template-columns: minmax(0, 1fr) auto; }
+  .spec-choices button { grid-template-columns: minmax(0, 1fr) minmax(0, 9em); }
+  .spec-big.spec-none { font-size: 26px; }
   .spec-choice-val { grid-column: 1 / -1; grid-row: 2; }
   .spec-crossbox { padding: 16px 14px; }
   .spec-cross th { white-space: normal; }

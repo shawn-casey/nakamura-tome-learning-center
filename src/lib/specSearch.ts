@@ -106,13 +106,15 @@ export const textLang = (q: string): 'en' | 'ja' => (/[぀-ヿ㐀-鿿ｦ-ﾟ]/.t
 const STOP = new Set('the a an of on for to is what how does do can in with my and or me tell its it this that be has have much many which'.split(' '));
 const JP = /[぀-ヿ一-鿿]+/g;
 export function toks(s: string): string[] {
-  const low = N(s).toLowerCase();
+  const low = N(s).toLowerCase().replace(/([a-z])- ([a-z])/g, '$1$2');
   const out: string[] = [];
   for (const w of low.match(/[a-z]+|\d+/g) ?? []) {
     if (STOP.has(w)) continue;
     out.push(w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
   }
-  for (const run of low.match(JP) ?? []) {
+  // Japanese: character pairs within a word (split at の, は, を ... so "上の振り" does not pair "の振" with "端面の振れ")
+  for (const run of (low.match(JP) ?? []).flatMap((x) => x.split(/[のはをがにでとやもへ]/))) {
+    if (!run) continue;
     if (run.length < 2) out.push(run);
     else for (let i = 0; i < run.length - 1; i++) out.push(run.slice(i, i + 2));
   }
@@ -153,7 +155,8 @@ export function expand(q: string): string[] {
   const base = toks(s);
   const low = N(s).toLowerCase();
   const extra: string[] = [];
-  for (const [k, v] of Object.entries(SYN)) if (low.includes(k) || base.includes(k)) extra.push(...toks(v));
+  const words = new Set(low.match(/[a-z]+/g) ?? []);
+  for (const [k, v] of Object.entries(SYN)) if (/^[a-z]+$/.test(k) ? words.has(k) || base.includes(k) : low.includes(k)) extra.push(...toks(v));
   return [...base, ...extra];
 }
 
@@ -180,7 +183,7 @@ export interface Concept {
   cross?: boolean; // answerable across machines
 }
 
-const LIVE = 'live|rotary|driven|milling|回転工具|ミーリング|tool spindle|工具主軸';
+const LIVE = '\\blive\\b|rotary|\\bdriven\\b|milling|回転工具|ミーリング|tool spindle|工具主軸'; // word bounded: "delivery" is not "live"
 const MOTOR = 'motor|kw|\\bhp\\b|horse ?power|power|出力|モータ|モーター|馬力|電動機|キロワット';
 export const CONCEPTS: Concept[] = [
   {
@@ -315,12 +318,304 @@ export const CONCEPTS: Concept[] = [
   },
   {
     id: 'nc', en: 'NC unit', ja: 'NC装置', q: /\bnc\b|\bcnc\b|control|fanuc|制御装置|nc装置/, row: /nc unit|制御装置|control unit|control device|nc装置|\bcnc\b/,
+    rowNot: /weight|mass|質量|重量|含む|incl/, // "Weight (including NC unit)" is a weight
   },
   {
     id: 'sub', en: 'sub spindle', ja: 'サブ主軸', q: /sub ?spindle|r-?spindle|背面主軸|サブ|又兵衛|mata|第2主軸|second spindle/,
     row: /r-?spindle|r-side spindle|sub spindle|r側主軸|r主軸|rサブ|又兵衛|mata/, prefer: [/spindle speed|回転速度/],
   },
 ];
+
+// ---- coverage: the answer gate ----------------------------------------------------------------
+// A row is shown as THE answer only when it covers every distinctive word of the question: the words left
+// once the machine name, question words and generic words ("max", "what is") are removed. "Coolant pump
+// capacity" needs a row that says coolant AND pump; "下刃物台の工具本数" needs a lower-turret row. Words the
+// question's concept stands for ("rpm" on a spindle speed row) count as covered on that concept's rows.
+// A question no row covers gets "not sure" with choices, never a nearby row dressed up as the answer.
+
+/** Japanese spelling variants folded together: 割出し/割り出し/割出, 取り付け/取付け/取付, 早送り/早送. */
+export const fold = (s: string) =>
+  s
+    .replace(/取り?付け?/g, '取付')
+    .replace(/割り?出し?/g, '割出')
+    .replace(/送り/g, '送')
+    .replace(/押し/g, '押')
+    .replace(/(?<=[㐀-鿿])[りしけえちきつ](?=[㐀-鿿])/g, '')
+    .replace(/(?<=[ァ-ヶ])ー(?![ァ-ヶー])/g, ''); // モーター/モータ
+/** Text for coverage: norm, PDF hyphenation joined, Japanese variants folded. */
+export const cnorm = (s: string) => fold(norm(s).replace(/([a-z])-\s+([a-z])/g, '$1$2'));
+const stem = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w);
+
+// Question words, fillers and verbs: never a spec
+const QSTOP = new Set(
+  ('the a an of on for to is are was were be been being am what whats which who how does do did can could would will should may might must ' +
+    'in into with without my our your you we us me i it its this that these those there their them they and or but if so than then as at by from ' +
+    'about up out over under per vs versus via any all some each every like just also only please thanks thank hi hello hey ok okay quick question ' +
+    'tell give show find need needs know want get got let lets say said see check look looking mean means call called name named ' +
+    'has have had having use uses used using take takes fit fits handle handles hold holds go goes run runs make makes come comes put ' +
+    'much many lot lots really roughly around approx approximately exactly about new current listed list kind sort ' +
+    'not no yes isn doesn don t s re ve ll d m').split(' '),
+);
+// Generic words: they say "the main figure" and are covered by any row of the right spec
+const QGENERIC = new Set(
+  ('max maximum min minimum largest biggest big bigger large smallest small smaller most least highest high lowest top full ' +
+    'size spec specs specification specifications value values figure figures data info information detail details rating rated nominal ' +
+    'overall total standard type types model models machine machines lathe lathes unit units axis axes range level amount ' +
+    'requirement requirements required require supply source sources capacity capacities possible available allowable ' +
+    'mm cm m in inch inches ft l liter liters litre litres gal gallon gallons kg lb lbs ton tons kw hp kva rpm min sec mpa deg degree degrees pcs ' +
+    'bed dia diameter main mounting').split(' '),
+);
+// Soft words: not required, but a row that has them ranks higher ("coolant pump capacity" = the pump's delivery)
+const QSOFT: Record<string, string> = {
+  capacity: 'capacity delivery 容量 吐出 tank タンク', size: 'size capacity', total: 'total 総', max: 'max 最大 最高',
+  dia: 'diameter dia 径 φ', diameter: 'diameter dia 径 φ', // a size word: "swing diameter" is the swing, "bar diameter" the bar size
+};
+
+// Sales words -> words a row may use for them (English rows, Japanese rows and the other-language labels)
+const SYNW: Record<string, string> = {
+  speed: 'speed rpm 回転速度 回転数 velocity', rpm: 'speed rpm 回転速度 回転数', fast: 'speed 速度', spin: 'speed 回転', revolution: 'speed 回転',
+  weight: 'weight mass 質量 重量', weigh: 'weight mass 質量 重量', heavy: 'weight mass 質量 重量', mass: 'weight mass 質量 重量',
+  height: 'height 高さ', tall: 'height 高さ', hight: 'height 高さ',
+  footprint: 'floor space footprint 床面積 dimension', floor: 'floor footprint 床面積', space: 'space floor 床面積 スペース', dimension: 'dimension floor space 床面積 寸法', area: 'floor 床面積 area',
+  stroke: 'travel stroke 移動量 ストローク', travel: 'travel stroke 移動量 ストローク', far: 'travel 移動量', move: 'travel 移動量',
+  rapid: 'rapid traverse 早送', traverse: 'traverse rapid 早送 feedrate', feed: 'feed 送', feedrate: 'feedrate feed 送',
+  bore: 'bore hole 穴 穴径 貫通穴 内径', hole: 'hole bore 穴 穴径 貫通穴 内径', through: 'through 貫通', thru: 'through 貫通',
+  dia: 'diameter dia 径 φ', diameter: 'diameter dia 径 φ', od: 'diameter turning 加工径', width: 'width 幅 floor', depth: 'depth 奥行 floor',
+  tool: 'tool 工具 ツール バイト', tooling: 'tool 工具 ツール', turret: 'turret 刃物台 タレット', station: 'station position 本数 割出数 stored',
+  position: 'position station 本数 割出数', pocket: 'pocket position station stored 本数', index: 'index 割出', indexing: 'index 割出',
+  time: 'time 時間', accuracy: 'accuracy 精度', precision: 'accuracy 精度', repeatability: 'repeatab 繰り返し 繰返',
+  pump: 'pump ポンプ', delivery: 'delivery 吐出 discharge flow', flow: 'flow delivery 吐出', discharge: 'discharge delivery 吐出',
+  coolant: 'coolant 切削油 クーラント', hydraulic: 'hydraul 油圧', lubrication: 'lubricat 潤滑', lube: 'lubricat 潤滑', lubricant: 'lubricat 潤滑',
+  oil: 'oil 油', tank: 'tank タンク', air: 'air 空気 エア', pneumatic: 'air 空気',
+  power: 'power 電源 動力 電力 kva', electric: 'power 電源 electric', electrical: 'power 電源', voltage: 'voltage 電圧',
+  motor: 'motor 電動機 モータ', output: 'motor output 電動機 出力', horsepower: 'motor 電動機',
+  spindle: 'spindle 主軸', nose: 'nose 端', chuck: 'chuck チャック', bar: 'bar 棒材', collet: 'collet コレット',
+  turning: 'turning 加工', turn: 'turning 加工', machining: 'turning machining 加工', length: 'length 長さ 長', long: 'length 長さ',
+  swing: 'swing 振り 振径', tailstock: 'tailstock tail 心押 テールストック', tail: 'tailstock tail 心押 テール', quill: 'quill 心押軸',
+  thrust: 'thrust 推力', force: 'force thrust 推力 力', shank: 'shank シャンク', square: 'square 角', round: 'round 丸',
+  live: 'rotary milling 回転工具 live', rotary: 'rotary 回転工具 milling', driven: 'rotary 回転工具 milling', milling: 'milling rotary 回転工具 ミーリング',
+  nc: 'nc control 制御', cnc: 'nc control 制御', control: 'control nc 制御', controller: 'control nc 制御', fanuc: 'fanuc nc control 制御',
+  torque: 'torque トルク', clamp: 'clamp クランプ', pressure: 'pressure 圧', angle: 'angle 角度', tilt: 'angle 角度 旋回', swivel: 'angle 旋回', rotation: 'rotation 旋回 回転',
+  distance: 'distance 距離 間', between: 'between 間', center: 'center centre センタ 中心', centre: 'center centre センタ 中心',
+  light: 'light lamp 照', lamp: 'lamp light 照', noise: 'noise sound 騒音', sound: 'sound noise 騒音',
+  chip: 'chip 切粉 切屑', conveyor: 'conveyor コンベア', cylinder: 'cylinder シリンダ', jaw: 'jaw 爪', draw: 'draw ドロー', tube: 'tube チューブ チュウブ',
+  bearing: 'bearing 軸受', front: 'front 前', rear: 'rear 後', side: 'side 側', left: 'left l側', right: 'right r側',
+  number: 'number no 本数 数', count: 'number no 本数 数', stored: 'stored 収納', change: 'change exchange 交換', exchange: 'exchange change 交換',
+  increment: 'increment 単位', command: 'command 指令', mechanism: 'mechanism 機構', method: 'method 方式 機構',
+  maintenance: 'maintenance メンテナンス', gap: 'gap 間', clearance: 'clearance 干渉 クリアランス', interference: 'interference clearance 干渉',
+  workpiece: 'workpiece work ワーク', work: 'work ワーク', part: 'workpiece work turning ワーク',
+};
+// Japanese words -> what a row (Japanese, or English for an English-only manual) may call them
+const JA_DICT: Record<string, string> = {
+  工具: 'tool 工具 ツール バイト', 本数: 'number no stations positions stored pcs 本数 割出数', 刃物台: 'turret 刃物台 タレット', タレット: 'turret 刃物台 タレット',
+  主軸: 'spindle 主軸', 回転速度: 'speed 回転速度', 回転数: 'speed 回転速度 回転数', 回転: 'speed rotation 回転', 割出: 'index 割出', 精度: 'accuracy 精度',
+  時間: 'time 時間', 移動量: 'travel 移動量', ストローク: 'travel stroke 移動量', 早送: 'rapid 早送', 送速度: 'feed 送', 速度: 'speed rate 速度',
+  切削油: 'coolant 切削油', クーラント: 'coolant 切削油 クーラント', ポンプ: 'pump ポンプ', 吐出量: 'delivery 吐出', 吐出: 'delivery 吐出', タンク: 'tank タンク',
+  油圧: 'hydraul 油圧', 潤滑: 'lubricat 潤滑', 空気: 'air 空気', エア: 'air 空気 エア', 空圧: 'air 空気', 電源: 'power 電源', 電力: 'power 電源',
+  電動機: 'motor 電動機', モータ: 'motor 電動機 モータ', 出力: 'motor output 電動機 出力', 質量: 'weight mass 質量 重量', 重量: 'weight mass 質量 重量', 重さ: 'weight mass 質量 重量',
+  高さ: 'height 高さ', 床面積: 'floor 床面積', 設置面積: 'floor 床面積', 面積: 'floor 面積', 設置スペース: 'floor space 床面積', スペース: 'space スペース',
+  振り: 'swing 振り 振径', 振り径: 'swing 振り 振径', 径: 'diameter dia 径 φ', 直径: 'diameter dia 径 直径', 長さ: 'length 長さ', 加工: 'turning 加工', 加工径: 'turning diameter 加工径',
+  加工長さ: 'turning length 加工長', 棒材: 'bar 棒材', バー: 'bar 棒材', チャック: 'chuck チャック', 貫通穴: 'through hole 貫通', 貫通: 'through 貫通', 穴: 'hole bore 穴',
+  主軸端: 'nose 主軸端', 端面: 'face 端面', 心押: 'tailstock 心押', 心押台: 'tailstock 心押', テール: 'tailstock テール 心押', シャンク: 'shank シャンク', 角バイト: 'square 角バイト',
+  回転工具: 'rotary milling 回転工具', ミーリング: 'milling rotary ミーリング 回転工具', 工具主軸: 'tool spindle 工具主軸', 推力: 'thrust 推力', トルク: 'torque トルク',
+  制御装置: 'nc control 制御装置', nc装置: 'nc control 制御装置 nc', 制御: 'control nc 制御', 旋回: 'rotation swivel angle 旋回', 角度: 'angle 角度', 範囲: 'range 範囲',
+  距離: 'distance 距離', 間: 'between distance 間', 中心: 'center 中心', センタ: 'center センタ', 照度: 'illumin 照度', 騒音: 'noise sound 騒音', 切粉: 'chip 切粉',
+  機構: 'mechanism 機構', 方式: 'method system 方式', 単位: 'increment unit 単位', 指令: 'command 指令', 繰返: 'repeat 繰返 繰り返し', 繰り返し: 'repeat 繰返 繰り返し',
+  収納: 'stored 収納', 制動: 'brake braking 制動', 結合: 'connecting 結合', 交換: 'change exchange 交換', 圧力: 'pressure 圧力', ワーク: 'workpiece work ワーク', 爪: 'jaw 爪', シリンダ: 'cylinder シリンダ', 軸受: 'bearing 軸受',
+};
+const JA_KEYS = Object.keys(JA_DICT).sort((a, b) => b.length - a.length);
+// Japanese question wording, never a spec
+const JA_DROP =
+  /(を)?教えて(ください|下さい|くれ|ほしい)?|について|って(何|なに)?|とは|(何|なん|いくつ|どれ|どのくらい|どれくらい|どの程度|どんな|どういう)(mm|kg|kva|kw|本|個|度|ミリ|キロ)?|でしょうか|ですか|ますか|ません|ます|です|ください|下さい|知りたい|ありますか|ある|あり|できる|できます|可能|対応|使える|ほど|くらい|ぐらい/g;
+const JA_GENERIC =
+  /最高|最大|最小|最も|容量|作業能力|能力|仕様|機械|本機|マシン|数値|値|スペック|サイズ|大きさ|種類|形式|形状|タイプ|一覧|全体|標準|ベッド上|所要|の場合/g;
+const JA_PARTICLE = /[のはをがにでとやもへ]|まで|から|より/;
+
+// Qualifiers naming a unit of the machine: the answer must be that unit's row ("lower turret", "ATC", "sub spindle")
+// strict: never taken as the concept's own wording ("tool spindle" is live-tool wording, but names its own unit)
+// explains: words of a row label the qualifier accounts for ("I.D. turning tool" for a boring bar)
+const QUALS: { name: string; q: RegExp; row: RegExp; strict?: boolean; explains?: RegExp }[] = [
+  { name: 'lower', q: /\blower\b|下刃物台|下側|ロア/g, row: /lower|下刃物台|下側|ロア|[(/]下|下[)/]|上下/ },
+  { name: 'upper', q: /\bupper\b|上刃物台|上側|アッパ/g, row: /upper|上刃物台|上側|アッパ|[(]上[/)]|上下/ },
+  { name: 'sub', q: /\b(r|sub|right|second|2nd)[- ]?spindle|\bsub\b|r側|r主軸|サブ|背面|又兵衛|mata|第2主軸|第二主軸/g, row: /r-? ?spindle|r-side|\bsub\b|r側|r主軸|rサブ|サブ|又兵衛|mata/ },
+  { name: 'atc', q: /\batc\b|magazine|tool changer|マガジン|自動工具交換|工具交換装置/g, row: /atc|magazine|tool changer|マガジン|自動工具交換|工具交換|stored tools|収納/ },
+  { name: 'id', q: /\bi\.? ?d\.?(?= ?(tool|turning|bore|boring|bar|holder))|boring (bar|tool)|\bboring\b|ボーリングバー|ボーリング|内径工具/g, row: /i\. ?d\.|\bid\b|boring|ボーリング|内径/, explains: /^(turning|tool|bore|boring|bar|ボーリング|バー|内径)$/ },
+  // the milling spindle of a machine with a B-axis head (JX, MX, NTRX), not a turret's rotary tool spindle
+  { name: 'toolspindle', q: /(?<!(rotary|live|driven) )tool spindle|(?<!回転)工具主軸/g, row: /(?<!rotary )tool spindle|(?<!回転)工具主軸/, strict: true },
+  { name: 'count', q: /how many(?! ?(kw|kva|mm|rpm|kg|lbs?|hp|liters?|litres?|gallons?|inch|inches|mpa|degrees?|tons?|amps?|volts?)\b)|number of|\bno\. ?of|何本/g, row: /number|\bno\b|本数|割出数|の数|positions|stations|stored|pcs/ },
+];
+
+interface CovDoc {
+  ctext: string; // cnorm of group, item, option names, unit and the other-language labels
+  ctoks: Set<string>;
+  axes: string[];
+}
+export interface Term {
+  src: string; // as asked, for messages
+  test: (d: CovDoc) => boolean;
+  byConcept: boolean; // part of the concept's own wording: covered on the concept's rows
+  soft?: boolean;
+  qual?: string; // a unit qualifier: lower, upper, sub, atc, id, count
+  explains: (w: string) => boolean; // does the term account for this word of a row label?
+}
+
+function windowed(a: string, t: string, extra: number): boolean {
+  for (let i = t.indexOf(a[0]); i >= 0; i = t.indexOf(a[0], i + 1)) {
+    let j = 1;
+    const end = Math.min(t.length, i + a.length + extra);
+    for (let k = i + 1; j < a.length && k < end; k++) if (t[k] === a[j]) j++;
+    if (j === a.length) return true;
+  }
+  return false;
+}
+/** Does a row have this word? English: a word of the row (or one it starts, for 4+ letters). Japanese: in the text, or with up to 2 characters between. */
+function hasAlt(d: CovDoc, alt: string): boolean {
+  if (/^[a-z0-9]+$/.test(alt)) {
+    if (d.ctoks.has(alt)) return true;
+    if (alt.length >= 4) for (const t of d.ctoks) if (t.startsWith(alt)) return true;
+    return false;
+  }
+  if (alt.length === 1 && /[\u3400-\u9fff]/.test(alt)) return new RegExp(`${alt}(?![\u3400-\u9fff])`).test(d.ctext); // 径 in 加工径, not in 半径方向
+  if (d.ctext.includes(alt)) return true;
+  return alt.length >= 3 && /[\u0080-\uffff]/.test(alt) && windowed(alt, d.ctext, 2);
+}
+const altsOf = (s: string) => s.split(' ').filter(Boolean).map(fold);
+/** A Japanese word: as written, its dictionary words, or its parts split into dictionary words. */
+function jaTest(seg: string): (d: CovDoc) => boolean {
+  const own = [seg, ...altsOf(JA_DICT[seg] ?? '')];
+  const parts: string[][] = [];
+  let rest = seg;
+  let ok = true;
+  while (rest) {
+    const k = JA_KEYS.find((x) => rest.startsWith(x));
+    if (k) {
+      parts.push([k, ...altsOf(JA_DICT[k])]);
+      rest = rest.slice(k.length);
+    } else if (/^[぀-ゟ]/.test(rest) || rest.length === 1) rest = rest.slice(1); // a stray kana, a lone character
+    else {
+      const next = JA_KEYS.map((x) => rest.indexOf(x)).filter((i) => i > 0);
+      const cut = next.length ? Math.min(...next) : rest.length;
+      if (cut >= 2) ok = false; // a word the dictionary does not know: only the literal match counts
+      rest = rest.slice(cut);
+    }
+  }
+  return (d) => own.some((a) => hasAlt(d, a)) || (ok && parts.length > 1 && parts.every((p) => p.some((a) => hasAlt(d, a))));
+}
+
+const altCache = new Map<RegExp, RegExp[]>();
+/** The top-level alternatives of a pattern, each as a global pattern. */
+function alternatives(re: RegExp): RegExp[] {
+  let out = altCache.get(re);
+  if (out) return out;
+  const parts: string[] = [];
+  let depth = 0, cls = false, cur = '';
+  const src = re.source;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '\\') { cur += ch + (src[i + 1] ?? ''); i++; continue; }
+    if (cls) { if (ch === ']') cls = false; }
+    else if (ch === '[') cls = true;
+    else if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === '|' && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  out = parts.filter(Boolean).map((x) => new RegExp(x, 'g'));
+  altCache.set(re, out);
+  return out;
+}
+
+const explainer = (alts: string[]) => (w: string) =>
+  alts.some((a) => a === w || (a.length >= 4 && w.startsWith(a)) || (/[\u0080-\uffff]/.test(w) && a.includes(w)));
+
+/** The words of a row label that say what the row is: English words, Japanese dictionary words. */
+export function labelWords(label: string): string[] {
+  const t = cnorm(label);
+  const out = (t.match(/[a-z]{3,}/g) ?? []).map(stem).filter((w) => !QSTOP.has(w) && !QGENERIC.has(w) && w !== 'hz');
+  for (let i = 0; i < t.length; ) {
+    const k = JA_KEYS.find((x) => t.startsWith(x, i));
+    if (k) {
+      out.push(k);
+      i += k.length;
+    } else i++;
+  }
+  return out;
+}
+
+/** The question's distinctive terms (machine name already removed). */
+export function queryTerms(q: string, concept: Concept | null): Term[] {
+  const text0 = norm(q).replace(/\bthru\b/g, 'through');
+  // where the concept's own wording is: words there are covered on the concept's rows
+  const spans: [number, number][] = [];
+  // each alternative on its own: "how long a workpiece" is both "how long" and "long a workpiece"
+  if (concept) for (const re of alternatives(concept.q)) for (const m of text0.matchAll(re)) if (m[0]) spans.push([m.index, m.index + m[0].length]);
+  const inSpan = (a: number, b: number) => spans.some(([x, y]) => a < y && b > x); // a word the concept's wording touches ("station" in "stations")
+  const out: Term[] = [];
+  let text = text0;
+  const blank = (a: number, b: number) => (text = text.slice(0, a) + ' '.repeat(b - a) + text.slice(b));
+  for (const u of QUALS) {
+    for (const m of text0.matchAll(u.q)) {
+      if (!out.some((t) => t.src === m[0]))
+        out.push({ src: m[0], test: (d) => u.row.test(d.ctext), byConcept: !u.strict && inSpan(m.index, m.index + m[0].length), qual: u.name, explains: (w) => u.row.test(w) || !!u.explains?.test(w) });
+      blank(m.index, m.index + m[0].length);
+    }
+  }
+  // axis letters: the row must be about one of them (X, Z2, B1 ...)
+  const axes = axesOf(text0);
+  if (axes.length) out.push({ src: axes.join('/').toUpperCase(), test: (d) => axisMatch(axes, d.axes), byConcept: false, explains: () => false });
+  for (const m of text.matchAll(/(?<![a-z0-9])[xyzbc][1-3]?(?![a-z0-9])\s*(-?\s?ax[ie]s|軸)?/g)) blank(m.index, m.index + m[0].length);
+  for (const m of text.matchAll(JA_DROP)) blank(m.index, m.index + m[0].length);
+  for (const m of text.matchAll(/[^\s,.;:!?？！、。・()（）「」/]+/g)) {
+    const chunk = m[0];
+    const at = m.index;
+    if (!/[\u0080-\uffff]/.test(chunk) || /^[a-z0-9.-]+$/.test(chunk)) {
+      // English words
+      for (const w of chunk.matchAll(/[a-z]+/g)) {
+        const word = w[0];
+        if (QSTOP.has(word) || word.length < 2) continue;
+        const st = stem(word);
+        const by = inSpan(at + w.index, at + w.index + word.length);
+        if (QSOFT[st] !== undefined && QGENERIC.has(st)) {
+          const alts = altsOf(QSOFT[st]);
+          out.push({ src: word, test: (d) => alts.some((a) => hasAlt(d, a)), byConcept: by, soft: true, explains: explainer(alts) });
+          continue;
+        }
+        if (QGENERIC.has(word) || QGENERIC.has(st)) continue;
+        const alts = [st, ...altsOf(SYNW[st] ?? SYNW[word] ?? '')];
+        if (!out.some((t) => t.src === st)) out.push({ src: st, test: (d) => alts.some((a) => hasAlt(d, a)), byConcept: by, explains: explainer(alts) });
+      }
+      continue;
+    }
+    // Japanese words: split at particles, generic words removed; English letters inside ("nc装置") stay with them
+    let pos = 0;
+    for (const raw of chunk.split(JA_PARTICLE)) {
+      const segAt = at + chunk.indexOf(raw, pos);
+      pos += raw.length;
+      const byC = !!concept && !!raw && (concept.q.test(raw) || inSpan(segAt, segAt + raw.length));
+      const seg = fold(raw.replace(JA_GENERIC, '').replace(/^\d+(mm|kg|kw|kva)?/, ''));
+      if (!seg || (/^[a-z0-9.-]+$/.test(seg) && QGENERIC.has(seg))) continue;
+      if (seg.length === 1) {
+        // one character: 上/下 name a turret, 径 is a size word, 軸 says nothing; any other kanji is a word ("色")
+        const u = QUALS.find((x) => x.name === (seg === '下' ? 'lower' : seg === '上' ? 'upper' : ''));
+        if (u) out.push({ src: seg, test: (d) => u.row.test(d.ctext), byConcept: byC, qual: u.name, explains: (w) => u.row.test(w) });
+        else if (seg === '径') out.push({ src: seg, test: (d) => hasAlt(d, '径') || hasAlt(d, 'diameter'), byConcept: byC, soft: true, explains: explainer(['径', 'diameter']) });
+        else if (/[\u3400-\u9fff]/.test(seg) && seg !== '軸') out.push({ src: seg, test: (d) => hasAlt(d, seg), byConcept: byC, explains: explainer([seg]) });
+        continue;
+      }
+      if (/^[a-z]+$/.test(seg)) {
+        const st = stem(seg);
+        if (QSTOP.has(st) || QGENERIC.has(st)) continue;
+        const alts = [st, ...altsOf(SYNW[st] ?? '')];
+        out.push({ src: seg, test: (d) => alts.some((a) => hasAlt(d, a)), byConcept: byC, explains: explainer(alts) });
+        continue;
+      }
+      if (!out.some((t) => t.src === seg)) out.push({ src: seg, test: jaTest(seg), byConcept: byC, explains: explainer([seg, ...altsOf(JA_DICT[seg] ?? '')]) });
+    }
+  }
+  return out;
+}
+
 export const CONCEPT_BY_ID = Object.fromEntries(CONCEPTS.map((c) => [c.id, c]));
 export const CROSS_CONCEPTS = CONCEPTS.filter((c) => c.cross);
 
@@ -371,6 +666,9 @@ export interface Hit {
   model: string;
   rows: SpecRow[]; // one table row: all its option columns
   concept: boolean; // the row is the question's concept
+  miss?: string[]; // the question's terms this row does not cover (the answer gate)
+  xp?: number; // ranking penalty for words in the label's brackets the question did not ask for (a condition: "1 ST/half rotation")
+  extra?: number; // words of the label (outside brackets) the question did not ask for, an axis the question did not name included
 }
 
 const lk = (s: string) => N(s).replace(/[\s\-‐]+/g, '').toLowerCase();
@@ -387,6 +685,8 @@ interface Doc {
   text: string; // normalised "group › item"
   axes: string[];
   order: number;
+  ctext: string; // for the answer gate: group, item, option names, unit, other-language labels
+  ctoks: Set<string>;
 }
 
 export type State = 'answer' | 'not-sure' | 'no-row' | 'nothing' | 'no-machine' | 'no-table' | 'cross' | 'cross-unsupported';
@@ -415,6 +715,8 @@ export interface Answer {
   sameIn: string[]; // other editions that give the same value
   cross: CrossEntry[];
   crossMin: number | null; // the figure the question asks for ("80 mm bar")
+  missing: string[]; // not-sure: the question's words no candidate row says
+  others: Hit[]; // answer: the other candidates worth showing (they say at least one of the question's words)
 }
 
 export interface AskOptions {
@@ -430,6 +732,8 @@ export class SpecIndex {
   private known = new Set<string>(); // every English word of the table: never corrected
   readonly models: string[];
   private langsOf = new Map<string, Set<string>>();
+  /** The row's label in the other language: its twin's, or the one other machines use for the same label ('' if none). */
+  otherLabel: (r: SpecRow) => string = () => '';
 
   constructor(rows: SpecRow[]) {
     // English<->Japanese label pairs learned from rows that have a matching row in the other language
@@ -442,14 +746,14 @@ export class SpecIndex {
       c.set(o, (c.get(o) ?? 0) + 1);
       gloss.set(k, c);
     }
-    const otherLabel = (r: SpecRow) => {
+    const otherLabel = (this.otherLabel = (r: SpecRow) => {
       if (r.other) return r.other.split(' = ')[0];
       const c = gloss.get(lk(r.item));
       if (!c) return '';
       let best = '', n = 0;
       for (const [label, cnt] of c) if (cnt > n) { best = label; n = cnt; }
       return best;
-    };
+    });
     const items = new Map<string, SpecRow[]>();
     for (const r of rows) {
       const key = hitKey(r);
@@ -468,7 +772,10 @@ export class SpecIndex {
       for (const t of toks(text)) tf.set(t, (tf.get(t) ?? 0) + 1);
       let len = 0;
       for (const v of tf.values()) len += v;
-      this.docs.push({ key, model: r0.model, tf, len, first: r0, rows: list, text: norm(`${r0.group} › ${r0.item}`), axes: rowAxes(r0), order: order++ });
+      const opts = [...new Set(list.map((r) => (/^col\d$/.test(r.option) ? '' : r.option)))].join(' ');
+      const ctext = cnorm(`${r0.group} › ${r0.item} ${opts} ${r0.unit} ${other}`);
+      const ctoks = new Set((ctext.match(/[a-z0-9]+/g) ?? []).map(stem));
+      this.docs.push({ key, model: r0.model, tf, len, first: r0, rows: list, text: norm(`${r0.group} › ${r0.item}`), axes: rowAxes(r0), order: order++, ctext, ctoks });
       for (const t of tf.keys()) this.df.set(t, (this.df.get(t) ?? 0) + 1);
       for (const w of N(`${r0.group} ${r0.item}`).toLowerCase().match(/[a-z]{5,}/g) ?? []) this.known.add(w);
     }
@@ -513,7 +820,7 @@ export class SpecIndex {
   }
 
   /** Every row of a machine, scored for the question. Concept rows first. */
-  score(q: string, model: string, concept: Concept | null, qLang: 'en' | 'ja'): Hit[] {
+  score(q: string, model: string, concept: Concept | null, qLang: 'en' | 'ja', terms: Term[] = []): Hit[] {
     const qt = [...new Set(expand(q))];
     const low = norm(q);
     const side = SIDE_Q.test(low);
@@ -528,7 +835,13 @@ export class SpecIndex {
       let s = this.bm25(qt, d);
       const gi = d.text;
       const isC = concept ? this.isConcept(concept, d) && (!axes.length || axisMatch(axes, d.axes)) : false;
-      if (s <= 0 && !isC) continue;
+      // the answer gate: which of the question's terms this row does not say
+      const miss = terms.filter((t) => !t.soft && !(isC && t.byConcept) && !t.test(d)).map((t) => t.src);
+      const need = terms.filter((t) => !t.soft).length;
+      if (s <= 0 && !isC) {
+        if (!need || miss.length) continue;
+        s = 1.5 * need; // a row that says every word only through synonyms ("boring bar shank" = I.D. tool mounting bore)
+      }
       // main spindle unless the question names the R/sub spindle; live tooling and the tailstock only when asked
       if (!side && SIDE_ROW.test(gi)) s *= 0.6;
       if (!live && /rotary|milling|回転工具|ミーリング|driven/.test(gi)) s *= 0.6;
@@ -544,7 +857,23 @@ export class SpecIndex {
         if (langs.has(qLang) && d.first.lang === qLang) bonus += 3;
         s += bonus;
       }
-      out.push({ key: d.key, score: s, model: d.model, rows: d.rows, concept: isC });
+      s += 3 * terms.filter((t) => t.soft && t.test(d)).length;
+      // a row that says more than was asked ranks a little lower: "coolant pump delivery" before "chip flush coolant pump delivery";
+      // words in brackets name a condition of the same spec ("index time (half rotation)"), so they weigh less
+      let xp = 0;
+      let nb = 0;
+      if (terms.length) {
+        const extra = (label: string) => labelWords(label).filter((w) => !terms.some((t) => t.explains(w))).length;
+        const item = N(d.first.item);
+        const bare = item.replace(/[(（][^)）]*[)）]/g, ' ');
+        // a row about one axis ("C-axis › braking torque") when the question names none: one more thing it did not ask
+        const axisAsked = terms.some((t) => /^[XYZBC][1-3]?(\/|$)/.test(t.src));
+        nb = extra(bare) + (d.axes.length && !axisAsked && /(^|[^a-z])[xyzbc]\d?\s*(-\s*axis|軸|\baxis)/.test(cnorm(`${d.first.group} ${d.first.item}`)) ? 1 : 0);
+        xp = 1.5 * Math.min(4, Math.max(0, extra(item) - nb));
+        s -= 1.5 * Math.min(4, nb) + xp;
+      }
+      s -= 200 * miss.length; // more than a concept's bonus: a row that covers the question beats one that does not
+      out.push({ key: d.key, score: s, model: d.model, rows: d.rows, concept: isC, miss, xp, extra: nb });
     }
     const ord = new Map(this.docs.map((d) => [d.key, d.order]));
     out.sort((a, b) => b.score - a.score || ord.get(a.key)! - ord.get(b.key)!);
@@ -606,6 +935,8 @@ export function dedupe(hits: Hit[], lang: 'en' | 'ja'): Hit[] {
   return out;
 }
 
+const TURRET = /turret|刃物台|タレット/i;
+
 /** The figures of a hit, ignoring bracketed conversions: to compare editions. */
 const sig = (hs: Hit[]) => hs.map((h) => h.rows.map((r) => r.value.replace(/[[(][^\])]*[\])]/g, '').replace(/\s+/g, '')).join(';')).join('#');
 
@@ -628,9 +959,9 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
     const k = o.k ?? 5;
     const qLang = textLang(q);
     const machine = detect(q);
-    const base: Answer = { state: 'nothing', machine, concept: null, axes: [], lang: qLang, hits: [], main: [], variants: [], sameIn: [], cross: [], crossMin: null };
+    const base: Answer = { state: 'nothing', machine, concept: null, axes: [], lang: qLang, hits: [], main: [], variants: [], sameIn: [], cross: [], crossMin: null, missing: [], others: [] };
     if (machine && !machine.inTable) return { ...base, state: 'no-table' };
-    const rest = index.fixTypos(machine ? stripModel(q, machine.name) : N(q));
+    const rest = index.fixTypos(machine ? stripModel(q, machine.name) : N(q)).replace(/\bthru\b/gi, 'through');
     const concept = detectConcept(rest);
     const axes = concept?.axes ? axesOf(rest) : [];
     base.concept = concept;
@@ -669,7 +1000,8 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
       return { ...base, state: 'cross', cross, crossMin: min };
     }
 
-    const scored = index.score(rest, machine.name, concept, qLang);
+    const terms = queryTerms(rest, concept);
+    const scored = index.score(rest, machine.name, concept, qLang, terms);
     let ranked = dedupe(scored, qLang);
 
     // The user picked a row from the "not sure" list or a cross-machine list.
@@ -688,10 +1020,22 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
     if (!o.pick) {
       if (concept && !scored.some((h) => h.concept)) return { ...res, state: 'no-row' };
       if (!ranked.length) return { ...res, state: 'nothing' };
-      if (!concept || !ranked[0].concept) {
-        // No concept: trust the keyword match only when it is clear.
-        const [a, b] = [ranked[0].score, ranked[1]?.score ?? 0];
-        const sure = a >= 4.5 && b <= a * 0.75;
+      const t = ranked[0];
+      // The gate: the top row must say every distinctive word of the question.
+      if (t.miss?.length) return { ...res, state: 'not-sure', missing: t.miss };
+      if (!concept || !t.concept) {
+        // No concept: trust the keyword match only when it is clear. A rival is another row that also covers
+        // the question but gives a different value (the same value in another unit or manual is no rival).
+        const need = terms.filter((x) => !x.soft).length;
+        const rivals = ranked.slice(1).filter((h) => !h.miss?.length && sig([h]) !== sig([t]));
+        const rival = rivals[0];
+        // a rival that differs only by a bracketed condition is a variant of the same spec: its bracket penalty does not count
+        const [a, b] = [t.score, rival ? rival.score + (rival.xp ?? 0) : 0];
+        // the same label with another value ("Index time (1 ST)" / "Index time (half rotation)", upper / lower turret)
+        const bare = (h: Hit) => labelWords(N(h.rows[0].item).replace(/[(（][^)）]*[)）]/g, ' ')).join(' ');
+        const variant = rivals.some((h) => bare(h) === bare(t));
+        // a label that says two or more things the question did not ("C-axis braking torque" for "spindle torque")
+        const sure = (a >= 4.5 || need >= 2) && b <= a * 0.75 && !variant && (t.extra ?? 0) < 2;
         if (!sure) return { ...res, state: 'not-sure' };
       }
     }
@@ -701,12 +1045,16 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
     const t0 = top.rows[0];
     const sameDoc = (h: Hit) => h.rows[0].doc === t0.doc && h.rows[0].edition === t0.edition && h.rows[0].lang === t0.lang;
     const main: Hit[] = [top];
+    // No turret named: the same spec of the other turret goes with it (upper and lower turret together, not one of them alone)
+    const anyTurret = !terms.some((x) => x.qual === 'lower' || x.qual === 'upper');
+    const ukey = (r: SpecRow) => labelWords(r.item).filter((w) => w !== 'number').join(' ');
     for (const h of scored) {
       if (h.key === top.key || !sameDoc(h)) continue;
       const r = h.rows[0];
       const continued = r.group === t0.group && r.item === t0.item; // the same row split over two pages
       const sibling = !o.pick && top.concept && h.concept && concept?.bundle;
-      if (continued || sibling) main.push(h);
+      const turret = !o.pick && anyTurret && top.concept && h.concept && !h.miss?.length && TURRET.test(t0.group) && TURRET.test(r.group) && r.group !== t0.group && ukey(r) === ukey(t0);
+      if (continued || sibling || turret) main.push(h);
     }
     main.sort((a, b) => index.docOrder(a.key) - index.docOrder(b.key));
     if (main.length > 8) main.splice(8);
@@ -714,6 +1062,7 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
     // The same spec in the machine's other editions
     const variants: Variant[] = [];
     const sameIn: string[] = [];
+    const same_: Hit[] = [];
     const eds = [...new Set(scored.filter((h) => h.rows[0].lang === t0.lang).map((h) => h.rows[0].edition))].filter((e) => e !== t0.edition);
     for (const ed of eds) {
       const inEd = scored.filter((h) => h.rows[0].edition === ed && h.rows[0].lang === t0.lang);
@@ -729,10 +1078,17 @@ export function makeAsk(index: SpecIndex, detect: (q: string) => Detected | null
         if (continued || sibling) vs.push(h);
       }
       vs.sort((a, b) => index.docOrder(a.key) - index.docOrder(b.key));
-      if (sig(vs) === sig(main)) sameIn.push(ed);
-      else variants.push({ edition: ed, hits: vs.slice(0, 8) });
+      if (sig(vs) === sig(main)) {
+        sameIn.push(ed);
+        same_.push(...vs);
+      } else variants.push({ edition: ed, hits: vs.slice(0, 8) });
     }
-    const shown = new Set([...main, ...variants.flatMap((v) => v.hits)].map((h) => h.key));
-    return { ...res, state: 'answer', main, variants, sameIn, hits: [top, ...ranked.filter((h) => !shown.has(h.key))].slice(0, k) };
+    // rows already shown, or said by "Same value in: ..." (not repeated as other rows)
+    const shown = new Set([...main, ...variants.flatMap((v) => v.hits), ...same_].map((h) => h.key));
+    const rest2 = ranked.filter((h) => !shown.has(h.key));
+    const need = terms.filter((x) => !x.soft).length;
+    // Other rows worth showing: the concept's rows, or rows that say at least one of the question's words
+    const others = rest2.filter((h) => (top.concept ? h.concept : false) || (need > 0 && (h.miss?.length ?? 0) < need) || (!need && h.score > 0)).slice(0, 4);
+    return { ...res, state: 'answer', main, variants, sameIn, hits: [top, ...rest2].slice(0, k), others };
   };
 }

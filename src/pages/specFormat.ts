@@ -223,3 +223,15 @@ export function cleanRemarks(s: string): string {
 
 /** The figures in a value, ignoring bracketed conversions: to tell whether two manuals give the same number. */
 export const figures = (v: string) => (v.replace(/[[(][^\])]*[\])]/g, '').match(/\d+/g) ?? []).join(' ');
+
+/**
+ * Do two manuals give the same figures, whatever the format? Frequencies are labels, not figures, and a
+ * value given per frequency may list them in either order: "60Hz: 12(3.2) 50Hz: 10(2.6)" = "12/10 (60Hz/50Hz)".
+ */
+export function sameFigures(a: string, b: string): boolean {
+  if (figures(a) === figures(b)) return true;
+  const hz = /\d+(?:\.\d+)?\s*hz/gi;
+  if (!/hz/i.test(a) && !/hz/i.test(b)) return false;
+  const nums = (v: string) => (v.replace(/[[(][^\])]*[\])]/g, ' ').replace(hz, ' ').match(/\d+(?:\.\d+)?/g) ?? []).map(Number).sort((x, y) => x - y).join(' ');
+  return nums(a) !== '' && nums(a) === nums(b);
+}

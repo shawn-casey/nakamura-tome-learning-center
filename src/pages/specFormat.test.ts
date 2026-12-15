@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const files = import.meta.glob('../data/private/specTable.json', { eager: true, import: 'default' });
 const raw = files['../data/private/specTable.json'];
 import { decode } from '../lib/specSearch';
-import { cleanRemarks, convertsTo, figures, formatText, formatValue, imperialMismatch, labelCase, questionLang, splitUnit, tidy, unitFactor } from './specFormat';
+import { cleanRemarks, convertsTo, figures, formatText, formatValue, imperialMismatch, labelCase, questionLang, sameFigures, splitUnit, tidy, unitFactor } from './specFormat';
 
 const plain = (s: string) => s.replace(/ /g, ' ');
 const f = (v: string, u: string) => plain(formatText(v, u));
@@ -144,6 +144,15 @@ describe('labels and notes', () => {
     expect(figures('230 (60.77)')).toBe(figures('230'));
     expect(figures('Within 0.003 (0.0001)')).toBe(figures('0.003以内'));
     expect(figures('A2-8')).not.toBe(figures('A1-8'));
+  });
+
+  it('sees the same figures written per frequency in two formats (no false EN/JP warning)', () => {
+    // made-up figures, the two manuals' formats
+    expect(sameFigures('60Hz: 12(3.2) 50Hz: 10(2.6)', '12/10 (60Hz/50Hz)')).toBe(true);
+    expect(sameFigures('10 (50Hz) /12 (60Hz)', '12/10 (60Hz/50Hz)')).toBe(true);
+    expect(sameFigures('60Hz: 12(3.2) 50Hz: 10(2.6)', '12/9 (60Hz/50Hz)')).toBe(false);
+    expect(sameFigures('30(50Hz) / 20(60Hz)', '30(50Hz) 25(60Hz)')).toBe(false);
+    expect(sameFigures('20 (0.79)', '25')).toBe(false);
   });
 
   it('reads the question language', () => {
