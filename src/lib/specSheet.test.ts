@@ -4,11 +4,11 @@ import { compile, diff, ensureIds, parseSheet, sheetRows, toRecords, type SpecDa
 const tiny: SpecData = {
   cols: ['m', 'e', 'l', 'g', 'i', 'o', 'v', 'u', 'r', 'd', 'p', 'x', 's', 'c'],
   rows: [
-    ['WT-100', '', 'en', 'Capacity', 'Max. bar size', '', '51', 'mm', '', '4800000EAA', '1-1', '棒材作業能力 = 51 (4800000JAA p.1-1)', 'ej', ''],
-    ['WT-100', '', 'ja', '能力', '棒材作業能力', '', '51', 'mm', '', '4800000JAA', '1-1', 'Max. bar size = 51 (4800000EAA p.1-1)', 'ej', ''],
-    ['WT-100', '', 'en', 'General', 'Machine weight', '', '5700', 'kg', '', '4800000EAA', '1-8', '', '2x', ''],
+    ['XX-100', '', 'en', 'Capacity', 'Max. bar size', '', '50', 'mm', '', '4800000EAA', '1-1', '棒材作業能力 = 50 (4800000JAA p.1-1)', 'ej', ''],
+    ['XX-100', '', 'ja', '能力', '棒材作業能力', '', '50', 'mm', '', '4800000JAA', '1-1', 'Max. bar size = 50 (4800000EAA p.1-1)', 'ej', ''],
+    ['XX-100', '', 'en', 'General', 'Machine weight', '', '1234', 'kg', '', '4800000EAA', '1-8', '', '2x', ''],
   ],
-  site: { 'WT-100': 'wt-100' },
+  site: { 'XX-100': 'xx-100' },
 };
 
 describe('spec workbook', () => {
@@ -47,7 +47,7 @@ describe('spec workbook', () => {
 
   it('adds new rows with fresh IDs', () => {
     const table = sheetRows(tiny, 'en');
-    table.push(['', 'WT-100', '', 'en', 'General', 'Floor space', '', '2000×1500', 'mm', '', '4800000EAA', '1-8', '', '', '', '', '', '', '']);
+    table.push(['', 'XX-100', '', 'en', 'General', 'Floor space', '', '1000×1000', 'mm', '', '4800000EAA', '1-8', '', '', '', '', '', '', '']);
     const { recs, problems } = parseSheet(table);
     expect(problems).toEqual([]);
     const out = toRecords(compile(tiny, recs, '2026-12-15'));
@@ -71,7 +71,7 @@ describe('spec workbook', () => {
   });
 
   it('refuses a sheet without the required columns', () => {
-    const { problems } = parseSheet([['Machine', 'Item'], ['WT-100', 'x']]);
+    const { problems } = parseSheet([['Machine', 'Item'], ['XX-100', 'x']]);
     expect(problems.length).toBeGreaterThan(0);
   });
 });
