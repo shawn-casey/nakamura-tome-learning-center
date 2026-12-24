@@ -2,7 +2,7 @@
 // A "unit" is anything that holds tools: a turret, a swiveling B-axis turret,
 // an ATC tool spindle, or a fixed turret (indexes, no axis travel). Units are numbered by control
 // channel (CH1, CH2, CH3).
-import type { T } from '../i18n';
+import type { T } from '../lib/text';
 
 export type Axis = 'X' | 'Y' | 'Z';
 export type Tier = 'upper' | 'lower';

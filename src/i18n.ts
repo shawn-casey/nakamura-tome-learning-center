@@ -5,11 +5,10 @@ import { useSyncExternalStore } from 'react';
 
 export type Lang = 'ja' | 'en';
 
-/** A piece of text in both languages. Every user-facing string in data/ is one of these. */
-export interface T {
-  en: string;
-  ja: string;
-}
+import type { T } from './lib/text';
+
+// A piece of text in both languages (kept in lib/text.ts so the Worker can use the type too).
+export type { T };
 
 export const L = (en: string, ja: string): T => ({ en, ja });
 

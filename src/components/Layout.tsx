@@ -161,7 +161,8 @@ export default function Layout() {
           </nav>
         )}
       </div>
-      <main key={pathname} className="page-enter">
+      {/* the Edit pages (/edit, /edit/new, /edit/m/…) are one page, so a draft or message survives moving between them */}
+      <main key={pathname.startsWith("/edit") ? "/edit" : pathname} className="page-enter">
         <Outlet />
       </main>
       {!embedded && (
@@ -232,6 +233,12 @@ export default function Layout() {
                     {t("Protona Training", "Protonaトレーニング")}
                   </a>
                 </li>
+                {/* the editor needs the live site; an offline copy (file://) leaves the link out */}
+                {location.protocol.startsWith("http") && (
+                  <li>
+                    <Link to="/edit">{t("Edit machines (staff)", "機種の編集（社内用）")}</Link>
+                  </li>
+                )}
               </ul>
             </div>
           </div>

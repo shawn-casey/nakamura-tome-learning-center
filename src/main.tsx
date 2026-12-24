@@ -7,11 +7,15 @@ import './styles/global.css';
 import './styles/diagram.css';
 import App from './App';
 import { applyDocumentLang } from './i18n';
+import { loadLive } from './lib/live';
 
 applyDocumentLang();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Machines added on the Edit machines page are merged in before anything is drawn.
+void loadLive().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

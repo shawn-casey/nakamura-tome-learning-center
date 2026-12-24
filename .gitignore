@@ -28,3 +28,7 @@ dist-offline
 usb
 web
 Learning Center (offline).html
+
+# local Worker secrets and state (wrangler dev)
+.dev.vars
+.wrangler

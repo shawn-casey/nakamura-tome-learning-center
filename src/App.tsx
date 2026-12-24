@@ -16,6 +16,7 @@ import Finder from './pages/Finder';
 import Sales from './pages/Sales';
 import Progress from './pages/Progress';
 import { PracticeHub, PracticeSession } from './pages/practice/Practice';
+import Edit from './pages/Edit';
 
 // Hash routing so the built site works from any static host, shared folder or
 // USB stick (file://). Some previews (chat file viewers, mail and Teams
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="/practice" element={<PracticeHub />} />
           <Route path="/practice/:mode" element={<PracticeSession />} />
           <Route path="/about" element={<About />} />
+          <Route path="/edit/*" element={<Edit />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="*" element={<Home />} />
         </Route>

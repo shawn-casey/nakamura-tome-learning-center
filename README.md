@@ -1,6 +1,6 @@
 # Nakamura-Tome Learning Center
 
-A local web app for learning the Nakamura-Tome lineup by layout: turrets, control channels and axes for the 31 machines currently on nakamura-tome.com. No login, no backend.
+A web app for learning the Nakamura-Tome lineup by layout: turrets, control channels and axes for the 31 machines currently on nakamura-tome.com. No login for readers. Staff add new machines on a password-protected Edit machines page (below), with no code.
 
 ## Languages
 
@@ -16,13 +16,16 @@ No Node.js? Open `Learning Center (offline).html` instead: the whole app in one 
 
 ### Hosting (Cloudflare)
 
-Every push to `main` deploys the site to Cloudflare through `.github/workflows/deploy.yml`. The workflow runs the tests, builds, and runs `wrangler deploy` (static files only; see `wrangler.jsonc`). The address is https://nakamura-tome-learning-center.sopumibusiness.workers.dev.
+Every push to `main` deploys the site to Cloudflare through `.github/workflows/deploy.yml`. The workflow runs the tests, builds the site and its one-file offline copy (`npm run build:site`), finds or creates the KV namespace `nakamura-tome-learning-center-machines`, runs `wrangler deploy` and sets the editor password. The site's files are served as static assets; a small Worker (`worker/index.ts`) answers `/api/*` (machines added on the Edit machines page, sign-in, history) and `/download/offline`. The address is https://nakamura-tome-learning-center.sopumibusiness.workers.dev.
 
-It needs two repository secrets, added under Settings > Secrets and variables > Actions:
-- `CLOUDFLARE_API_TOKEN`: a token made from the "Edit Cloudflare Workers" template;
-- `CLOUDFLARE_ACCOUNT_ID`.
+Repository secrets, added under Settings > Secrets and variables > Actions:
+- `CLOUDFLARE_API_TOKEN`: a token made from the "Edit Cloudflare Workers" template (it includes Workers KV);
+- `CLOUDFLARE_ACCOUNT_ID`;
+- `EDITOR_PASSWORD`: the password for the Edit machines page.
 
-Without them, the tests still run and the deploy is skipped. To redeploy without a code change, open Actions > Deploy > Run workflow.
+Without the first two, the tests still run and the deploy is skipped. Without `EDITOR_PASSWORD`, the site deploys and the Edit machines page stays locked. To redeploy without a code change, open Actions > Deploy > Run workflow.
+
+To try the Worker locally: put `EDITOR_PASSWORD=...` in a `.dev.vars` file (git-ignored), run `npm run build:site`, then `npx wrangler dev --local`. The Worker's tests (`worker/index.test.ts`) run with `npm test`, on an in-memory KV.
 
 A manual fallback: `npm run build:usb` also writes `web/nakamura-tome-learning-center/index.html`, which can be opened directly from a shared folder or USB stick.
 
@@ -54,6 +57,20 @@ The build uses hash routing (`#/lineup`) and relative asset paths, so `dist/` ca
 
 **Putting it inside nakamura-tome.com.** The look follows the live site: the official logo, the site's Yu Gothic / Hiragino / Meiryo font stack, square corners, brand green #03743a, a bold nav row ruled underneath and a light grey footer. To sit under the site's own header (in a page template or an iframe), open it with `?embed` before the `#`, e.g. `index.html?embed#/lineup`: the logo row and footer drop away and only the Learning Center nav row stays. It does need to be served (not opened as a `file://`), because browsers block module scripts from local files.
 
+## Adding new machines (staff, no code)
+
+When a new machine comes out, add it on the site itself: footer > **Edit machines (staff)**, or `#/edit`. Sign in with the editor password.
+
+1. **+ Add a machine.** Start from a copy of a similar machine, or let Claude or Copilot fill in the form: copy the prompt (Japanese or English), paste it into the AI chat with the catalog page or PDF, then paste the AI's answer back and press *Fill in the form*. Or start blank.
+2. **Check it.** The drawing on the right follows the form. Compare it with the catalog drawing: front view, left = L spindle side. Fix anything the AI guessed.
+3. **Publish.** Enter your name and what changed. Everyone sees it within about a minute, on every page: lineup, model page, filters, matrix, practice questions.
+
+The same page edits, hides or deletes machines. **History** keeps the last 30 versions; *Roll back to this* undoes a mistake. **Download offline copy** gives a one-file copy of the site with the added machines in it.
+
+The page checks every machine before it can be published (both languages filled in, axes that make sense, at least one source), and the server checks again. Added machines are saved on the server (Cloudflare Workers KV), not in this repo, so a code change or redeploy never removes them.
+
+**The editor password** is the GitHub secret `EDITOR_PASSWORD` (Settings > Secrets and variables > Actions). To change it, update the secret, then open Actions > Deploy > Run workflow. Changing it signs everyone out of the editor.
+
 ## What's in it
 
 The top bar has six sections (Machines, Cutting, Software, Find a machine, Sales tools, Practice); sections with several pages get a second row.
@@ -74,6 +91,7 @@ The top bar has six sections (Machines, Cutting, Software, Find a machine, Sales
 | Progress | `#/progress` | What this browser has covered in each area; nothing is graded |
 | About | `#/about` | Sources and every judgment call |
 | Gallery | `#/gallery` | Every spec of every machine on one page, for reviewing the drawings (not linked in the nav) |
+| Edit machines | `#/edit` | Staff only, behind the editor password: add, edit, hide machines; history and roll back; offline download (footer link) |
 
 ## Where things live
 
@@ -85,12 +103,16 @@ src/data/notes.ts       judgment calls (why the data says what it says)
 src/lib/layout.ts       layout signatures, feature filters, name matching
 src/lib/quiz.ts         question generation for the four practice modes
 src/components/MachineDiagram.tsx   the SVG drawing engine
-src/styles/             global.css (UI), diagram.css (drawings)
+src/styles/             global.css (UI), diagram.css (drawings), edit.css (Edit machines page)
+src/lib/machineCheck.ts checks for a machine added on the Edit machines page (used by the page and the Worker)
+src/lib/live.ts         merges machines added on the Edit machines page into the data before the app starts
+src/pages/Edit.tsx      the Edit machines page; its form and AI import are in src/pages/edit/
+worker/index.ts         the Cloudflare Worker: saved machines, sign-in, history, offline download
 ```
 
 ### Adding or fixing a machine
 
-Edit one entry in `src/data/models.ts`. Every page, filter, matrix column and quiz picks it up automatically. A machine is a list of `configs` (specs); each config lists its `units` and its right side:
+For most new machines, use the Edit machines page (see the top of this file); no code needed. To put a machine into the code instead, edit one entry in `src/data/models.ts`. Every page, filter, matrix column and quiz picks it up automatically. A machine is a list of `configs` (specs); each config lists its `units` and its right side:
 
 ```ts
 {
