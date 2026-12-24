@@ -99,7 +99,7 @@
 .ed-howto { padding: 4px 20px; margin-bottom: 20px; }
 .ed-howto summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
 .ed-howto .ed-steps { padding: 0 0 16px 20px; }
-.ed-confirm { padding: 18px 20px; margin-bottom: 18px; border-left: 4px solid var(--strong); }
+.ed-confirm { position: fixed; z-index: 100; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); padding: 18px 20px; border-left: 4px solid var(--strong); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.4); }
 .ed-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); font-size: 14px; }
 .ed-table th { text-align: left; font: 600 12px var(--font-display); color: var(--ink-3); padding: 10px 14px; border-bottom: 1px solid var(--line-2); background: var(--surface-2); }
 .ed-table td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
